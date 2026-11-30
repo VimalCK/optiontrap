@@ -7,7 +7,7 @@ import { firstRow, pool, rows } from './pool.js';
 
 /**
  * @param {string} userId
- * @param {{ horizon: import('../shared/tradeEnums.js').HorizonId, kind: string, mode: string, tradingsymbol: string, instrumentToken: number, side: string, quantity: number }} trade
+ * @param {{ horizon: import('../shared/tradeEnums.js').HorizonId, kind: string, mode: string, tradingsymbol: string, instrumentToken: number, instrumentType: string, side: string, quantity: number }} trade
  * @param {{ strategyId: string, setup?: string | null, reason: string }} detail  why it was selected; the
  *   strategy and setup are also kept as columns, for Win/Loss Patterns
  * @returns {Promise<string>}
@@ -18,9 +18,9 @@ export async function createAutoTrade(userId, trade, detail) {
   try {
     await client.query('BEGIN');
     await client.query(
-      `INSERT INTO algo_trades (id, user_id, horizon, kind, mode, tradingsymbol, instrument_token, side, quantity, stage, strategy_id, setup)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, ${sqlEnum(LifecycleStage.Selected)}, $10, $11)`,
-      [id, userId, trade.horizon, trade.kind, trade.mode, trade.tradingsymbol, trade.instrumentToken, trade.side, trade.quantity,
+      `INSERT INTO algo_trades (id, user_id, horizon, kind, mode, tradingsymbol, instrument_token, instrument_type, side, quantity, stage, strategy_id, setup)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, ${sqlEnum(LifecycleStage.Selected)}, $11, $12)`,
+      [id, userId, trade.horizon, trade.kind, trade.mode, trade.tradingsymbol, trade.instrumentToken, trade.instrumentType, trade.side, trade.quantity,
         detail.strategyId, detail.setup ?? null],
     );
     await client.query(`INSERT INTO algo_trade_events (algo_trade_id, stage, detail) VALUES ($1, ${sqlEnum(LifecycleStage.Selected)}, $2)`, [id, JSON.stringify(detail)]);
@@ -163,6 +163,7 @@ function toAutoTrade(row) {
     mode: row.mode,
     tradingsymbol: row.tradingsymbol,
     instrumentToken: Number(row.instrument_token),
+    instrumentType: row.instrument_type,
     side: row.side,
     quantity: Number(row.quantity),
     stage: row.stage,

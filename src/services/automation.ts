@@ -6,7 +6,7 @@
 import { apiClient } from './apiClient';
 
 import type { AutomationConfig, HorizonId, StrategySettings, TradeKindId } from '../../shared/automation.js';
-import type { LifecycleStageId, SideId, TradingModeId } from '../../shared/tradeEnums.js';
+import type { InstrumentTypeId, LifecycleStageId, SideId, TradingModeId } from '../../shared/tradeEnums.js';
 
 export type { AutomationConfig, HorizonId, StrategySettings, TradeKindId };
 
@@ -23,6 +23,8 @@ export interface AutoTrade {
   mode: TradingModeId;
   tradingsymbol: string;
   instrumentToken: number;
+  /** Null only for an old trade whose type the migration couldn't find. */
+  instrumentType: InstrumentTypeId | null;
   side: SideId;
   quantity: number;
   stage: LifecycleStageId;

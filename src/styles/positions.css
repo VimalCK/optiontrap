@@ -138,33 +138,6 @@
   font-weight: 600;
 }
 
-.positions-table__type {
-  font-size: 10px;
-  font-weight: 600;
-  padding: 2px 5px;
-  border-radius: 3px;
-}
-
-.positions-table__type--ce {
-  background: rgba(var(--profit-rgb), 0.15);
-  color: var(--profit);
-}
-
-.positions-table__type--pe {
-  background: rgba(var(--loss-rgb), 0.15);
-  color: var(--loss);
-}
-
-.positions-table__type--fut {
-  background: rgba(var(--indigo-rgb), 0.15);
-  color: var(--indigo-light);
-}
-
-.positions-table__type--eq {
-  background: rgba(var(--slate-rgb), 0.15);
-  color: var(--text-secondary);
-}
-
 .positions-table__expiry {
   font-size: 11px;
   color: var(--text-secondary);

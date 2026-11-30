@@ -219,7 +219,7 @@
 
 .portfolio-content .holdings-table__exchange,
 .portfolio-content .live-positions__product,
-.portfolio-content .positions-table__type,
+.portfolio-content .instrument-type-tag,
 .portfolio-content .positions-table__side,
 .portfolio-content .positions-table__exited-badge {
   border-radius: 999px;

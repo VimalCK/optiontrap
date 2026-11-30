@@ -74,7 +74,7 @@ describe('automationStatus', () => {
 describe('AutoTradesTable', () => {
   const trade: AutoTrade = {
     id: 't1', horizon: Horizon.Intraday, kind: 'IndexOption', mode: 'Paper', tradingsymbol: 'NIFTY26NOV24000PE',
-    instrumentToken: 1, side: 'SELL', quantity: 75, stage: 'Rejected', reason: 'Max open positions reached',
+    instrumentToken: 1, instrumentType: 'PE', side: 'SELL', quantity: 75, stage: 'Rejected', reason: 'Max open positions reached',
     entryPrice: null, exitPrice: null, charges: null, positionId: null, createdAt: '2026-11-05T05:00:00.000Z', updatedAt: '2026-11-05T05:00:00.000Z',
     events: [],
   };
@@ -91,9 +91,9 @@ describe('AutoTradesTable', () => {
     expect(table).not.toContain('No automated trades in this range');
   });
 
-  it('shows each trade with its horizon, side and stage, timed in IST', () => {
+  it('shows each trade with its type tag, horizon, side and stage, timed in IST', () => {
     const table = renderToStaticMarkup(<AutoTradesTable trades={[trade]} />);
-    expect(table).toContain('<span class="automation-trades__symbol">NIFTY26NOV24000PE<span class="trade-source trade-source--horizon" title="Trade type">Intraday</span></span>');
+    expect(table).toContain('<span class="automation-trades__symbol">NIFTY26NOV24000<span class="instrument-type-tag instrument-type-tag--pe">PE</span><span class="trade-source trade-source--horizon" title="Trade type">Intraday</span></span>');
     expect(table).toContain('<span class="badge badge--negative">Sell</span>');
     expect(table).toContain('<span class="badge badge--negative">Rejected</span>');
     expect(table).not.toContain('Max open positions reached'); // the reason is in the expanded lifecycle only
@@ -115,7 +115,7 @@ describe('AutoTradesTable', () => {
     const table = renderToStaticMarkup(<AutoTradesTable trades={[trade]} />);
     const chevron = [...table.matchAll(/<button[^>]*>/g)].map((m) => m[0]).find((tag) => tag.includes('aria-label="Hide this day&#x27;s trades"')) ?? '';
     expect(chevron).toContain('aria-expanded="true"');
-    expect(table).toContain('NIFTY26NOV24000PE');
+    expect(table).toContain('automation-trades__symbol">NIFTY26NOV24000<');
   });
 
   it('marks an open position live, and shows closed P&L in profit or loss colours', () => {
@@ -155,7 +155,7 @@ const waitingOrder = (extra: Partial<PaperOrder> = {}): PaperOrder => ({
 describe('TradeRow', () => {
   it('shows the lifecycle as a timeline of plain sentences when open, each with its IST time beneath', () => {
     const trade: AutoTrade = {
-      id: 't', horizon: Horizon.Intraday, kind: 'IndexOption', mode: 'Paper', tradingsymbol: 'NIFTY26N0924550PE', instrumentToken: 1,
+      id: 't', horizon: Horizon.Intraday, kind: 'IndexOption', mode: 'Paper', tradingsymbol: 'NIFTY26N0924550PE', instrumentToken: 1, instrumentType: 'PE',
       side: 'SELL', quantity: 65, stage: 'Executed', reason: null, entryPrice: 98.8, exitPrice: null, charges: null, positionId: 'p',
       createdAt: '2026-11-06T07:00:29.000Z', updatedAt: '2026-11-06T07:00:29.000Z',
       events: [
@@ -175,7 +175,7 @@ describe('TradeRow', () => {
 
 describe('TradeRow modify', () => {
   const validated: AutoTrade = {
-    id: 't', horizon: Horizon.Intraday, kind: 'IndexOption', mode: 'Paper', tradingsymbol: 'NIFTY26N0924550PE', instrumentToken: 1,
+    id: 't', horizon: Horizon.Intraday, kind: 'IndexOption', mode: 'Paper', tradingsymbol: 'NIFTY26N0924550PE', instrumentToken: 1, instrumentType: 'PE',
     side: 'SELL', quantity: 65, stage: 'Validated', reason: null, entryPrice: null, exitPrice: null, charges: null, positionId: null,
     createdAt: '2026-11-06T07:00:29.000Z', updatedAt: '2026-11-06T07:00:29.000Z', events: [],
   };

@@ -6,7 +6,7 @@ import type { PaperOrder } from '@/services/orders';
 import type { StrategyInfo } from '@/services/strategies';
 import { formatAmount } from '@/utils/formatAmount';
 import { groupByMarketDay } from '@/utils/groupByMarketDay';
-import { LifecycleStage, Side } from '../../../shared/tradeEnums.js';
+import { InstrumentType, LifecycleStage, Side } from '../../../shared/tradeEnums.js';
 
 type Stage = AutoTrade['stage'];
 
@@ -94,4 +94,11 @@ export function eventSummary(event: AutoTradeEvent, trade: AutoTrade, strategies
     default:
       return '';
   }
+}
+
+/** The symbol without the CE / PE / FUT ending its type tag shows beside it. */
+export function symbolBeforeType(trade: Pick<AutoTrade, 'tradingsymbol' | 'instrumentType'>): string {
+  const { tradingsymbol, instrumentType } = trade;
+  if (!instrumentType || instrumentType === InstrumentType.EQ || !tradingsymbol.endsWith(instrumentType)) return tradingsymbol;
+  return tradingsymbol.slice(0, -instrumentType.length);
 }

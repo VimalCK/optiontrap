@@ -12,6 +12,7 @@ import EmptyState from '@/components/EmptyState/EmptyState';
 import DateRangePicker, { type DateRange } from '@/components/DateRangePicker/DateRangePicker';
 import Badge from '@/components/Badge/Badge';
 import TradeHorizon from '@/components/TradeSource/TradeHorizon';
+import InstrumentTypeTag from '@/components/InstrumentTypeTag/InstrumentTypeTag';
 import { AnalyticsIcon, AutomationIcon, ChevronDownIcon, EditIcon, SettingsIcon } from '@/components/icons/Icons';
 import ModifyOrderModal from '@/components/OrderModal/ModifyOrderModal';
 import { unmodifiableReason } from '@/components/OrderModal/orderTicket';
@@ -19,7 +20,7 @@ import ToastStack from '@/components/Toast/ToastStack';
 import { useToasts } from '@/hooks/useToasts';
 import { useLastPrices } from '@/hooks/useLastPrices';
 import {
-  closedPnl, eventSummary, sideLabel, sideTone, stageIsLive, stageLabel, stageTone, stepTone, tradesByDay, waitingOrdersByTrade,
+  closedPnl, eventSummary, sideLabel, sideTone, stageIsLive, stageLabel, stageTone, stepTone, symbolBeforeType, tradesByDay, waitingOrdersByTrade,
 } from '@/components/Automation/autoTradeView';
 import { AutomationConfig, AutoTrade, fetchAutomationConfig, fetchAutoTrades } from '@/services/automation';
 import { fetchOpenOrders, type PaperOrder } from '@/services/orders';
@@ -94,7 +95,8 @@ export const TradeRow: React.FC<{
         <td><span className="automation-trades__time">{eventTime(t.createdAt)}</span></td>
         <td>
           <span className="automation-trades__symbol">
-            {t.tradingsymbol}
+            {symbolBeforeType(t)}
+            {t.instrumentType && <InstrumentTypeTag type={t.instrumentType} />}
             <TradeHorizon horizon={t.horizon} />
           </span>
         </td>

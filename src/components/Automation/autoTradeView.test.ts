@@ -2,15 +2,17 @@ import { describe, it, expect } from 'vitest';
 import type { AutoTrade } from '@/services/automation';
 import { TEST_STRATEGIES } from '@/services/strategies.fixture';
 import type { PaperOrder } from '@/services/orders';
-import { closedPnl, eventSummary, horizonLabel, sideTone, stageIsLive, stageTone, stepTone, tradesByDay, waitingOrdersByTrade } from './autoTradeView';
-import { Horizon, LifecycleStage, Side } from '../../../shared/tradeEnums.js';
+import {
+  closedPnl, eventSummary, horizonLabel, sideTone, stageIsLive, stageTone, stepTone, symbolBeforeType, tradesByDay, waitingOrdersByTrade,
+} from './autoTradeView';
+import { Horizon, InstrumentType, LifecycleStage, Side } from '../../../shared/tradeEnums.js';
 import { Tone } from '@/utils/uiEnums';
 
 const at = '2026-11-06T07:00:29.000Z'; // Fri 12:30 IST
 const selected = { stage: 'Selected' as const, at, detail: { strategyId: 'option-analyzer-setups', reason: 'Wall Defense · score 62 · POP 54%' } };
 const trade: AutoTrade = {
   id: 't1', horizon: Horizon.Intraday, kind: 'IndexOption', mode: 'Paper', tradingsymbol: 'BANKNIFTY26NOV58000PE',
-  instrumentToken: 1, side: 'SELL', quantity: 30, stage: 'Executed', reason: null,
+  instrumentToken: 1, instrumentType: 'PE', side: 'SELL', quantity: 30, stage: 'Executed', reason: null,
   entryPrice: 731.9, exitPrice: null, charges: null, positionId: 'p1', createdAt: at, updatedAt: at,
   events: [selected, { stage: 'Validated', at, detail: {} }, { stage: 'Executed', at, detail: { entryPrice: 731.9, positionId: 'p1' } }],
 };
@@ -104,5 +106,21 @@ describe('waitingOrdersByTrade', () => {
     const waiting = waitingOrdersByTrade([order('o1', 't1'), order('o2', null), order('o3', 't3')]);
     expect([...waiting.keys()]).toEqual(['t1', 't3']);
     expect(waiting.get('t3')?.id).toBe('o3');
+  });
+});
+
+describe('symbolBeforeType', () => {
+  it('drops the type ending that the tag shows', () => {
+    expect(symbolBeforeType({ tradingsymbol: 'NIFTY26N1725400CE', instrumentType: InstrumentType.CE })).toBe('NIFTY26N1725400');
+    expect(symbolBeforeType({ tradingsymbol: 'BANKNIFTY26NOV58000PE', instrumentType: InstrumentType.PE })).toBe('BANKNIFTY26NOV58000');
+    expect(symbolBeforeType({ tradingsymbol: 'RELIANCE26DECFUT', instrumentType: InstrumentType.FUT })).toBe('RELIANCE26DEC');
+  });
+
+  it('keeps a stock symbol whole, even one ending in CE', () => {
+    expect(symbolBeforeType({ tradingsymbol: 'ACE', instrumentType: InstrumentType.EQ })).toBe('ACE');
+  });
+
+  it('keeps the symbol whole when the type is unknown', () => {
+    expect(symbolBeforeType({ tradingsymbol: 'NIFTY26N1725400CE', instrumentType: null })).toBe('NIFTY26N1725400CE');
   });
 });

@@ -174,7 +174,7 @@ describe('submitting a strategy\'s signals', () => {
   it('executes a signal: selected, validated, then a market order filled into an automated position', async () => {
     const { db, submit, orders, monitor } = setup();
     await submit();
-    expect(db.createAutoTrade).toHaveBeenCalledWith('U1', expect.objectContaining({ quantity: 150, side: 'SELL' }), { strategyId: 'test', setup: null, reason: 'test signal' });
+    expect(db.createAutoTrade).toHaveBeenCalledWith('U1', expect.objectContaining({ quantity: 150, side: 'SELL', instrumentType: 'PE' }), { strategyId: 'test', setup: null, reason: 'test signal' });
     expect(orders.placeAuto).toHaveBeenCalledWith('U1', expect.objectContaining({ tradingsymbol: 'NIFTY26NOV24000PE', quantity: 150, orderType: 'Market' }),
       { lastPrice: 120, fillPrice: null, autoTradeId: 'T1', strategyId: 'test' });
     expect(moves(db)).toEqual(['Selected→Validated', 'Validated→Executed']);

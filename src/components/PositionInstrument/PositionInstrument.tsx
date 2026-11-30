@@ -6,6 +6,7 @@ import { instrumentName, type Position } from '@/services/positions';
 import { formatCalendarDate } from '@/utils/marketStatus';
 import TradeSource from '@/components/TradeSource/TradeSource';
 import TradeHorizon from '@/components/TradeSource/TradeHorizon';
+import InstrumentTypeTag from '@/components/InstrumentTypeTag/InstrumentTypeTag';
 import '@/styles/positions.css';
 
 export interface PositionInstrumentProps {
@@ -20,7 +21,7 @@ const PositionInstrument: React.FC<PositionInstrumentProps> = ({ instrument, det
     <span className="positions-table__instrument">
       <span className="positions-table__name">{instrumentName(instrument)}</span>
       {instrument.strike != null && <span className="positions-table__strike">{instrument.strike}</span>}
-      <span className={`positions-table__type positions-table__type--${instrument.instrumentType.toLowerCase()}`}>{instrument.instrumentType}</span>
+      <InstrumentTypeTag type={instrument.instrumentType} />
       {instrument.expiry && <span className="positions-table__expiry">{formatCalendarDate(instrument.expiry, { day: '2-digit', month: 'short' })}</span>}
       {children}
     </span>

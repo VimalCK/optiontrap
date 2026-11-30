@@ -1,0 +1,26 @@
+.instrument-type-tag {
+  font-size: 10px;
+  font-weight: 600;
+  padding: 2px 5px;
+  border-radius: 3px;
+}
+
+.instrument-type-tag--ce {
+  background: rgba(var(--profit-rgb), 0.15);
+  color: var(--profit);
+}
+
+.instrument-type-tag--pe {
+  background: rgba(var(--loss-rgb), 0.15);
+  color: var(--loss);
+}
+
+.instrument-type-tag--fut {
+  background: rgba(var(--indigo-rgb), 0.15);
+  color: var(--indigo-light);
+}
+
+.instrument-type-tag--eq {
+  background: rgba(var(--slate-rgb), 0.15);
+  color: var(--text-secondary);
+}
