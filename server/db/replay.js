@@ -67,16 +67,12 @@ export async function getOpenReplaySession(id, userId) {
   return row ? toReplaySession(row) : null;
 }
 
-/** Marks the user's open session finished with its trades' totals; null when it isn't theirs or already finished. */
+/** Marks the user's open session finished; null when it isn't theirs or already finished. */
 export async function finishReplaySession(id, userId) {
   const row = await firstRow(
-    `UPDATE replay_sessions s
-     SET finished_at = now(),
-         trade_count = t.trade_count,
-         net = t.net
-     FROM (SELECT COUNT(*)::int AS trade_count, COALESCE(SUM(net), 0) AS net FROM replay_trades WHERE session_id = $1) t
-     WHERE s.id = $1 AND s.user_id = $2 AND s.finished_at IS NULL
-     RETURNING ${SESSION_COLUMNS.split(', ').map((column) => `s.${column}`).join(', ')}`,
+    `UPDATE replay_sessions SET finished_at = now()
+     WHERE id = $1 AND user_id = $2 AND finished_at IS NULL
+     RETURNING ${SESSION_COLUMNS}`,
     [id, userId],
   );
   return row ? toReplaySession(row) : null;
@@ -94,15 +90,21 @@ export async function getReplaySessions(userId, { from, to, underlying = null })
 }
 
 /**
- * Records a finished trade in the user's open session; null when the session isn't theirs or has finished.
- * The result (points, charges, net) and quantity are worked out by the caller.
+ * Records a finished trade in the user's open session and adds it to the session's trade count and net, in one
+ * statement; null when the session isn't theirs or has finished. The result (points, charges, net) and quantity are
+ * worked out by the caller.
  */
 export async function addReplayTrade(userId, sessionId, trade) {
   const row = await firstRow(
-    `INSERT INTO replay_trades (id, session_id, user_id, underlying, trade_date, attempt, option_type, strike, tradingsymbol,
+    `WITH s AS (
+       UPDATE replay_sessions SET trade_count = trade_count + 1, net = net + $16
+       WHERE id = $2 AND user_id = $3 AND finished_at IS NULL
+       RETURNING id, user_id, underlying, trade_date, attempt
+     )
+     INSERT INTO replay_trades (id, session_id, user_id, underlying, trade_date, attempt, option_type, strike, tradingsymbol,
        lots, quantity, click_time, entry_time, exit_time, entry_price, exit_price, points, charges, net, exit_reason, reasons, note, context)
      SELECT $1, s.id, s.user_id, s.underlying, s.trade_date, s.attempt, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
-     FROM replay_sessions s WHERE s.id = $2 AND s.user_id = $3 AND s.finished_at IS NULL
+     FROM s
      RETURNING ${TRADE_COLUMNS}`,
     [crypto.randomUUID(), sessionId, userId, trade.optionType, trade.strike, trade.tradingsymbol, trade.lots, trade.quantity,
       trade.clickTime, trade.entryTime, trade.exitTime, trade.entryPrice, trade.exitPrice, trade.points, trade.charges, trade.net,

@@ -34,7 +34,18 @@ const GroupTable: React.FC<{ title: string; keyLabel: string; groups: ReplayGrou
   </section>
 );
 
-const hourLabel = (key: string | null) => (key ? `${key}:00–${key}:59` : '–');
+export const SessionRow: React.FC<{ session: ReplaySession }> = ({ session: s }) => (
+  <tr>
+    <td>{s.date}</td>
+    <td>{s.underlying}</td>
+    <td>{s.attempt === 1 ? 'First' : `Repeat ${s.attempt}`}</td>
+    <td>{s.tradeCount}</td>
+    <td className={signedClass(s.net)}>{formatSignedAmount(s.net)}</td>
+    <td>{s.status === ReplaySessionStatus.Finished ? 'Played to the close' : 'Left early'}</td>
+  </tr>
+);
+
+const hourLabel =(key: string | null) => (key ? `${key}:00–${key}:59` : '–');
 
 /** Results of the player's replay trades (each day's first playthrough) in a range, and the sessions played. */
 const ReplayResults: React.FC<{ range: ReplayRange }> = ({ range }) => {
@@ -94,16 +105,7 @@ const ReplayResults: React.FC<{ range: ReplayRange }> = ({ range }) => {
             <table className="replay-table">
               <thead className="sticky-head"><tr><th>Day</th><th>Underlying</th><th>Playthrough</th><th>Trades</th><th>Net ₹</th><th>Status</th></tr></thead>
               <tbody>
-                {sessions.map((s) => (
-                  <tr key={s.id}>
-                    <td>{s.date}</td>
-                    <td>{s.underlying}</td>
-                    <td>{s.attempt === 1 ? 'First' : `Repeat ${s.attempt}`}</td>
-                    <td>{s.status === ReplaySessionStatus.Finished ? s.tradeCount : '–'}</td>
-                    <td className={signedClass(s.net)}>{s.status === ReplaySessionStatus.Finished ? formatSignedAmount(s.net) : '–'}</td>
-                    <td>{s.status === ReplaySessionStatus.Finished ? 'Played to the close' : 'Left early'}</td>
-                  </tr>
-                ))}
+                {sessions.map((s) => <SessionRow key={s.id} session={s} />)}
               </tbody>
             </table>
           </div>

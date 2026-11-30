@@ -29,3 +29,12 @@ BEGIN
     ALTER TABLE algo_trades ALTER COLUMN instrument_type SET NOT NULL;
   END IF;
 END $$;
+
+-- Replay: a session's trade_count and net now grow as each trade is saved
+-- (addReplayTrade), so the Results tab's session list (GET /api/replay-sessions)
+-- shows them for a session left before the close too. Sessions left early
+-- before this kept 0: fill them from their trades (replay_trades_session_idx).
+UPDATE replay_sessions s
+SET trade_count = t.trade_count, net = t.net
+FROM (SELECT session_id, COUNT(*)::int AS trade_count, SUM(net) AS net FROM replay_trades GROUP BY session_id) t
+WHERE t.session_id = s.id AND s.finished_at IS NULL;
