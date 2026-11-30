@@ -41,7 +41,7 @@ const Replay: React.FC = () => {
   const [range, setRange] = useState<DateRange>(() => ({ from: addDays(today, -DEFAULT_RESULTS_DAYS), to: today }));
   const [picked, setPicked] = useState<string | null>(null);
   const [resultsUnderlying, setResultsUnderlying] = useState(ALL_UNDERLYINGS);
-  const [pickedDate, setPickedDate] = useState('');
+  const [pickedDate, setPickedDate] = useState(today);
   const [playing, setPlaying] = useState<Playing | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
