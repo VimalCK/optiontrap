@@ -11,6 +11,7 @@ vi.mock('../db.js', () => ({
   getOpenPosition: vi.fn(),
   insertPosition: vi.fn(),
   setPositionQuantity: vi.fn(),
+  withPositionLock: vi.fn((_userId, _match, book) => book()),
 }));
 
 const db = await import('../db.js');
@@ -97,6 +98,28 @@ describe('openPosition merging with an open position', () => {
     const match = { mode: 'Paper', instrumentToken: 12345, source: 'Auto', strategyId: 'test-strategy', horizon: Horizon.Intraday };
     expect(db.findOpenPosition).toHaveBeenNthCalledWith(1, 'U1', { ...match, side: 'BUY' });
     expect(db.findOpenPosition).toHaveBeenNthCalledWith(2, 'U1', { ...match, side: 'SELL' });
+    expect(db.withPositionLock).toHaveBeenCalledWith('U1', match, expect.any(Function));
+  });
+
+  it('books trades placed at the same moment one after another, into one position', async () => {
+    const queues = new Map();
+    db.withPositionLock.mockImplementation((userId, match, book) => {
+      const key = JSON.stringify([userId, match]);
+      const booked = (queues.get(key) ?? Promise.resolve()).then(book);
+      queues.set(key, booked.catch(() => {}));
+      return booked;
+    });
+    let stored = null;
+    const later = (value) => new Promise((resolve) => setTimeout(() => resolve(value), 1));
+    db.findOpenPosition.mockImplementation((_userId, { side }) => later(stored?.side === side ? stored : null));
+    db.insertPosition.mockImplementation((_userId, trade, quantity) => later(stored = openPositionOf({ id: 'p1', side: trade.side, quantity, entryPrice: trade.entryPrice })));
+    db.averageIntoPosition.mockImplementation((_id, merged) => later(stored = { ...stored, ...merged }));
+
+    await Promise.all([1, 2, 3].map(() => openPosition('U1', input, { now: OPEN })));
+
+    expect(db.insertPosition).toHaveBeenCalledTimes(1);
+    expect(db.averageIntoPosition).toHaveBeenCalledTimes(2);
+    expect(stored.quantity).toBe(225);
   });
 
   it('averages a same-side trade into the open position', async () => {

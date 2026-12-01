@@ -97,6 +97,7 @@ export {
   getPositionStats,
   insertPosition,
   setPositionQuantity,
+  withPositionLock,
 } from './db/positions.js';
 export {
   cancelOpenOrdersPlacedBefore,

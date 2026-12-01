@@ -2,7 +2,7 @@ import crypto from 'crypto';
 import { Horizon, InstrumentType, isOptionType, TradeSource, TradingMode } from '../../shared/tradeEnums.js';
 import { buildDailyPnlQuery, buildPositionsQuery, buildStatsQueries } from '../positionsQuery.js';
 import { sqlEnum } from '../sql.js';
-import { firstRow, getTodayMidnight, rows } from './pool.js';
+import { firstRow, getTodayMidnight, rows, withNamedTransactionLock } from './pool.js';
 
 /**
  * Served by positions_open_intraday_idx.
@@ -197,6 +197,19 @@ export async function findOpenPosition(userId, { mode, instrumentToken, side, so
     [userId, mode, instrumentToken, side, source, horizon, strategyId],
   );
   return row ? mapPositionRow(row) : null;
+}
+
+/**
+ * Runs fn holding the lock on the user's open positions a trade could merge with (findOpenPosition's match, either
+ * side), in one transaction, so trades placed at the same moment book one after another into one position.
+ * @param {string} userId
+ * @param {{ mode: string, instrumentToken: number, source: string, strategyId: string | null, horizon: string }} match
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ * @template T
+ */
+export function withPositionLock(userId, { mode, instrumentToken, source, strategyId, horizon }, fn) {
+  return withNamedTransactionLock(`position:${userId}:${mode}:${instrumentToken}:${source}:${strategyId ?? ''}:${horizon}`, fn);
 }
 
 /**

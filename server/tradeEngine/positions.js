@@ -31,6 +31,7 @@ import {
   getOpenPosition,
   insertPosition,
   setPositionQuantity,
+  withPositionLock,
 } from '../db.js';
 import { checkTrade, normalizeTradeInput } from '../../shared/tradeRules.js';
 import { roundTripCharges } from '../../shared/tradeCharges.js';
@@ -118,9 +119,17 @@ export function averagedIn(position, trade) {
  * @param {any} trade  normalized, with its mode, source and strategyId
  */
 async function bookTrade(userId, trade) {
-  const now = new Date();
   const match = { mode: trade.mode, instrumentToken: trade.instrumentToken, source: trade.source, strategyId: trade.strategyId, horizon: trade.horizon };
+  return withPositionLock(userId, match, () => mergeTrade(userId, trade, match));
+}
 
+/**
+ * @param {string} userId
+ * @param {any} trade
+ * @param {{ mode: string, instrumentToken: number, source: string, strategyId: string | null, horizon: string }} match
+ */
+async function mergeTrade(userId, trade, match) {
+  const now = new Date();
   const sameSide = await findOpenPosition(userId, { ...match, side: trade.side });
   if (sameSide) return averageIntoPosition(sameSide.id, averagedIn(sameSide, trade), trade);
 

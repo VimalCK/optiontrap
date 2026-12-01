@@ -1,3 +1,4 @@
+import { AsyncLocalStorage } from 'async_hooks';
 import crypto from 'crypto';
 import path from 'path';
 import pg from 'pg';
@@ -18,8 +19,16 @@ pg.types.setTypeParser(1700, (val) => (val === null ? null : parseFloat(val))); 
 /** @type {pg.Pool | null} */
 export let pool = null;
 
-/** Run a query against the pool. For nightly JS jobs; app code uses the named helpers. */
+/** The connection of the withNamedTransactionLock transaction the current call runs in, if any. */
+const transactionClient = new AsyncLocalStorage();
+
+/**
+ * Run a query against the pool, or inside the withNamedTransactionLock transaction it is called from.
+ * For nightly JS jobs; app code uses the named helpers.
+ */
 export async function query(text, params = []) {
+  const client = transactionClient.getStore();
+  if (client) return client.query(text, params);
   if (!pool) throw new Error('Database not initialised');
   return pool.query(text, params);
 }
@@ -72,13 +81,23 @@ export async function closeDb() {
  * @template T
  */
 export async function withAdvisoryLock(lockKey, fn) {
+  return lockedTransaction(lockKey, () => fn());
+}
+
+/**
+ * @param {number | bigint} lockKey
+ * @param {(client: pg.PoolClient) => Promise<T>} work
+ * @returns {Promise<T>}
+ * @template T
+ */
+async function lockedTransaction(lockKey, work) {
   if (!pool) throw new Error('Database not initialised');
 
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
     await client.query('SELECT pg_advisory_xact_lock($1)', [lockKey]);
-    const result = await fn();
+    const result = await work(client);
     await client.query('COMMIT');
     return result;
   } catch (err) {
@@ -108,6 +127,19 @@ function advisoryLockKey(value) {
  */
 export async function withNamedAdvisoryLock(name, fn) {
   return withAdvisoryLock(advisoryLockKey(name), fn);
+}
+
+/**
+ * Runs fn in one transaction holding the named lock, so calls with the same name run one after another, across
+ * processes, and fn's writes commit together. Every query fn makes through query / rows / firstRow runs in it, on
+ * its one connection, so a caller waiting for the lock holds no second connection the holder would need.
+ * @param {string} name
+ * @param {() => Promise<T>} fn
+ * @returns {Promise<T>}
+ * @template T
+ */
+export async function withNamedTransactionLock(name, fn) {
+  return lockedTransaction(advisoryLockKey(name), (client) => transactionClient.run(client, fn));
 }
 
 /**
