@@ -22,7 +22,7 @@ import {
   query,
   runSqlScript,
 } from './db.js';
-import { NIGHTLY_JOBS_MINUTES, isNightlyJobTime } from './tradeEngine/market.js';
+import { NIGHTLY_JOBS_MINUTES, isNightlyJobTime } from './pluginHost/market.js';
 import { addDays, marketClock } from '../shared/marketTime.js';
 import { JobRunStatus } from '../shared/appEnums.js';
 
@@ -115,7 +115,7 @@ export async function nightlyJobsStatus(now = new Date()) {
 
 export const nightlyJobsJob = {
   id: NIGHTLY_JOBS_ID,
-  /** @param {import('./tradeEngine/host.js').PluginContext} ctx */
+  /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.daily(NIGHTLY_JOBS_MINUTES, CHECK_INTERVAL_MS, () => runNightlyJobs(marketClock().date));
   },

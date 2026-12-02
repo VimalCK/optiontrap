@@ -15,16 +15,18 @@ It never places real orders. The user is the sole developer; prod (optiontrap.co
   adding it there. `authMiddleware.js` holds the guards, `serverConfig.js` the environment settings. All Postgres access is
   in `db/`, one module per table or area (`db/positions.js`, `db/orders.js` …, connection and query helpers in
   `db/pool.js`); `db.js` re-exports them, and callers (and test mocks) import from `db.js` only.
+- **Plug-in host** `server/pluginHost/`: the app's runtime for long-running work. `host.js` (`createPluginHost`) is only a
+  host: it starts and stops plug-ins of the shape `{ id, start(ctx), stop?(), status?(), health?() }` and gives each a
+  context: `ctx.market` (`market.js`: `onOpen`, `onClose`, `every`, `daily`, `afterClose`, `repeat`, `isOpen` on the IST
+  clock), `ctx.services` (the services by id, the only way plug-ins reach each other) and `ctx.log`. Each host holds its own
+  Postgres advisory lock so one copy runs; a plug-in that fails is logged and shown on Admin Services while the others keep
+  running. The app runs two hosts: the trade engine and the scheduled jobs.
 - **Scheduled jobs** `server/scheduledJobs.js`: background data work (OI snapshots, OI history, the stock scan, the
   instrument sync, nightly jobs, signal outcomes; `*Scheduler.js`, `nightlyJobs.js`, `signalOutcomesJob.js`) as plug-ins
-  on their own host (the trade engine's `host.js`, its own advisory lock). A job never writes its own timer or time check:
+  on their own host. A job never writes its own timer or time check:
   it asks `ctx.market` (`every`, `daily(at, ms, fn)`, `afterClose(ms, fn)`, `repeat`). Add a job by adding it to `JOBS`.
-- **Trade engine** `server/tradeEngine/`: the one runtime for trading, started with the server and alive as long as it.
-  - `host.js` is only a host: it starts and stops plug-ins of the shape `{ id, start(ctx), stop?(), status?(), health?() }` and gives
-    each a context: `ctx.market` (`market.js`: `onOpen`, `onClose`, `every`, `daily`, `afterClose`, `repeat`, `isOpen` on the
-    IST clock), `ctx.services` (the services by id, the only way plug-ins reach each other) and `ctx.log`. `createPluginHost`
-    is the generic host (also used by the scheduled jobs); `createTradeEngine` builds the engine's. It holds a Postgres
-    advisory lock so one engine runs; a plug-in that fails is logged and shown on Admin Services while the others keep running.
+- **Trade engine** `server/tradeEngine/`: the one runtime for trading, a plug-in host started with the server and alive as
+  long as it (`index.js` builds it: its services, then its strategies).
   - **Services** (`services/`): `orders` (every order, manual or automated, entry or exit), `signals` (a strategy's signals →
     each user's settings and entry rules → orders), `tradeMonitor` (exits on every open position, one channel per source),
     `sessionSquareOff` (no intraday position outlives its session).
@@ -99,7 +101,7 @@ It never places real orders. The user is the sole developer; prod (optiontrap.co
      in `src/utils/marketStatus.ts`.
    - Shared helpers: `shared/marketTime.js` (`marketClock`, `marketDate`, `isMarketOpen`, `isTradingDay`, `MARKET_TIME_ZONE`).
    - The server uses the shared helpers too. When the scheduled jobs run (08:30 IST, after the close) is set in
-     `server/tradeEngine/market.js` (`NIGHTLY_JOBS_MINUTES`, `AFTER_CLOSE_MINUTES`, …).
+     `server/pluginHost/market.js` (`NIGHTLY_JOBS_MINUTES`, `AFTER_CLOSE_MINUTES`, …).
    - Convert any local time the user mentions to IST before reasoning about it.
 7. **One code path per concept.** When two screens show the same data (e.g. Portfolio and Dashboard holdings), share a
    hook/service, so the screens can't disagree. Extend the shared one; don't fork logic per page.

@@ -4,7 +4,7 @@
  */
 
 import { getInstrumentsDate, getInstruments, saveInstruments, withAdvisoryLock } from './db.js';
-import { currentInstrumentListStart } from './tradeEngine/market.js';
+import { currentInstrumentListStart } from './pluginHost/market.js';
 import { kiteClient } from './kiteClient.js';
 import { Exchange, InstrumentType, OptionType } from '../shared/tradeEnums.js';
 

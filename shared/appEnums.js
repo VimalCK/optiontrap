@@ -95,7 +95,7 @@ export const SetupOutcomeStatus = Object.freeze({ Open: 'Open', Target: 'Target'
 
 /** @typedef {typeof SetupOutcomeStatus[keyof typeof SetupOutcomeStatus]} SetupOutcomeStatusId */
 
-/** A trade engine plug-in's state (server/tradeEngine/host.js), shown on Admin Services. */
+/** A plug-in's state (server/pluginHost/host.js), shown on Admin Services. */
 export const PluginState = Object.freeze({ Stopped: 'Stopped', Running: 'Running', Failed: 'Failed' });
 
 /** @typedef {typeof PluginState[keyof typeof PluginState]} PluginStateId */
@@ -150,7 +150,7 @@ const DURATION_UNITS = /** @type {{ id: DurationUnitId, label: string }[]} */ ([
 /** A duration unit's label (day, week, month, year), or the value itself when unknown. */
 export const durationUnitLabel = (/** @type {unknown} */ unit) => DURATION_UNITS.find((u) => u.id === unit)?.label ?? String(unit);
 
-/** What a plug-in is (server/tradeEngine/host.js): a trade engine service, a strategy started after the services, or a scheduled job (server/scheduledJobs.js). */
+/** What a plug-in is (server/pluginHost/host.js): a trade engine service, a strategy started after the services, or a scheduled job (server/scheduledJobs.js). */
 export const PluginKind = Object.freeze({ Service: 'Service', Strategy: 'Strategy', Job: 'Job' });
 
 /** @typedef {typeof PluginKind[keyof typeof PluginKind]} PluginKindId */

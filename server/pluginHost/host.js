@@ -1,17 +1,8 @@
 /**
  * The plug-in host: a runtime alive as long as the server that starts and
- * stops plug-ins of the shape { id, start(ctx), stop?(), status?(), health?() }. The
- * server runs two:
- *   the trade engine (createTradeEngine; server/tradeEngine/index.js builds it
- *     with the real plug-ins):
- *       services    the engine's ongoing work: orders (place, fill, cancel,
- *                   every order manual or automated), signals (a strategy's
- *                   signals → each user's settings and entry rules → orders),
- *                   tradeMonitor (exits on every open position: automated and manual channels)
- *       strategies  what to trade; each decides when and how it runs
- *                   (server/tradeEngine/strategies/)
- *   the scheduled jobs (server/scheduledJobs.js): OI snapshots, OI history,
- *     the stock scan, the instrument sync, the nightly jobs and signal outcomes.
+ * stops plug-ins of the shape { id, start(ctx), stop?(), status?(), health?() }.
+ * The app runs two: the trade engine (server/tradeEngine/index.js: its services,
+ * then its strategies) and the scheduled jobs (server/scheduledJobs.js).
  * A host starts its groups of plug-ins in order and stops them in reverse,
  * and gives each one a context:
  *   ctx.market    the market clock (market.js): onOpen, onClose, every,
@@ -31,9 +22,8 @@
 import { tryHoldNamedAdvisoryLock } from '../db.js';
 import { engineLogger } from '../engineLog.js';
 import { createMarket } from './market.js';
-import { PluginKind, PluginState } from '../../shared/appEnums.js';
+import { PluginState } from '../../shared/appEnums.js';
 
-const TRADE_ENGINE_LOCK = 'trade-engine';
 const LOCK_RETRY_MS = 10_000;
 
 /**
@@ -192,19 +182,4 @@ export function createPluginHost({
     }),
   };
   return host;
-}
-
-/**
- * The trade engine: services first (strategies use them through ctx.services),
- * then strategies.
- * @param {{ services: Plugin[], strategies: Plugin[] } & HostDeps} deps
- */
-export function createTradeEngine({ services, strategies, ...deps }) {
-  return createPluginHost({
-    name: 'Engine',
-    lockName: TRADE_ENGINE_LOCK,
-    groups: [{ kind: PluginKind.Service, plugins: services }, { kind: PluginKind.Strategy, plugins: strategies }],
-    services,
-    ...deps,
-  });
 }

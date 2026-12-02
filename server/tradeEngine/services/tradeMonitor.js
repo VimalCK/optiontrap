@@ -1,7 +1,7 @@
 /**
  * The trade monitor service: watches every open paper position, manual and
  * automated, and exits it when its exit fires, on the live tick that crosses
- * it. A trade engine service (server/tradeEngine/host.js).
+ * it. A trade engine service (server/pluginHost/host.js).
  *
  * Each source has its own channel (monitorChannels/), which loads its
  * positions and decides when they exit; the two never mix:
@@ -122,7 +122,7 @@ export function createTradeMonitor({
   /** The order service exits go through, and the market clock (from the engine at start). */
   /** @type {OrderService} */
   let orders = /** @type {any} */ (null);
-  /** @type {import('../market.js').PluginMarket | null} */
+  /** @type {import('../../pluginHost/market.js').PluginMarket | null} */
   let market = null;
   /** @type {ReturnType<typeof openSharedTickerFeed> | null} */
   let feed = null;
@@ -305,7 +305,7 @@ export function createTradeMonitor({
     id: TRADE_MONITOR_SERVICE_ID,
 
     /** Run on the market clock: watch from each open, check time-based exits every second, stop after the close. */
-    start(/** @type {import('../host.js').PluginContext} */ ctx) {
+    start(/** @type {import('../../pluginHost/host.js').PluginContext} */ ctx) {
       orders = ctx.services.orders;
       market = ctx.market;
       stopListening = orders.onSettled(onOrderSettled);

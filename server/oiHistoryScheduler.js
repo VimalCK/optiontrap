@@ -92,7 +92,7 @@ const runAfterCloseFetch = createDailyKiteJob({
 
 export const oiHistoryJob = {
   id: OI_HISTORY_JOB,
-  /** @param {import('./tradeEngine/host.js').PluginContext} ctx */
+  /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.afterClose(CHECK_INTERVAL_MS, () => runAfterCloseFetch(marketClock().date));
   },

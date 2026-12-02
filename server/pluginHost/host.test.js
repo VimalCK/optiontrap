@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('../db.js', () => ({ tryHoldNamedAdvisoryLock: vi.fn() }));
 
-const { createTradeEngine } = await import('./host.js');
+const { createPluginHost } = await import('./host.js');
 
 /** A market clock that records what plug-ins subscribe, and starts / stops on demand. */
 function fakeMarket() {
@@ -30,9 +30,12 @@ function setup({ lock = { release: vi.fn(async () => {}) }, services, strategies
   const timers = [];
   const logs = [];
   const holdLock = vi.fn(async () => lock);
-  const engine = createTradeEngine({
-    services: services ?? [plugin('orders'), plugin('signals')],
-    strategies: strategies ?? [plugin('setups')],
+  const engineServices = services ?? [plugin('orders'), plugin('signals')];
+  const engine = createPluginHost({
+    name: 'Engine',
+    lockName: 'trade-engine',
+    groups: [{ kind: 'Service', plugins: engineServices }, { kind: 'Strategy', plugins: strategies ?? [plugin('setups')] }],
+    services: engineServices,
     market,
     holdLock,
     setTimer: (fn) => { timers.push(fn); return timers.length; },
@@ -42,7 +45,7 @@ function setup({ lock = { release: vi.fn(async () => {}) }, services, strategies
   return { engine, order, market, timers, logs, holdLock, plugin };
 }
 
-describe('the trade engine host', () => {
+describe('a plug-in host with services and strategies, as the trade engine', () => {
   it('starts services, then strategies, then the market clock; stops in reverse and frees the lock', async () => {
     const lock = { release: vi.fn(async () => {}) };
     const { engine, order, market } = setup({ lock });
@@ -113,7 +116,6 @@ describe('the trade engine host', () => {
 
 describe('a plug-in host of scheduled jobs', () => {
   it('holds its own lock, starts its jobs with no services, and logs under its own name', async () => {
-    const { createPluginHost } = await import('./host.js');
     const holdLock = vi.fn(async () => ({ release: async () => {} }));
     const logs = [];
     const job = { id: 'nightly', start: vi.fn() };

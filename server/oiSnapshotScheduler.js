@@ -214,7 +214,7 @@ async function captureSlot() {
 
 export const oiSnapshotJob = {
   id: OI_SNAPSHOT_JOB_ID,
-  /** @param {import('./tradeEngine/host.js').PluginContext} ctx */
+  /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.every(CHECK_INTERVAL_MS, captureSlot);
   },

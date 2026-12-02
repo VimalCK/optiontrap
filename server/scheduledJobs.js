@@ -1,9 +1,9 @@
 /**
  * Background data jobs on their own plug-in host, apart from the trade engine, so the jobs and the engine never wait
  * on each other. Each job says when it runs through ctx.market, so "08:30 IST" and "after the close" are decided in
- * one place (server/tradeEngine/market.js). Adding a job means adding it to JOBS.
+ * one place (server/pluginHost/market.js). Adding a job means adding it to JOBS.
  */
-import { createPluginHost } from './tradeEngine/host.js';
+import { createPluginHost } from './pluginHost/host.js';
 import { signalOutcomesJob } from './signalOutcomesJob.js';
 import { instrumentSyncJob } from './instrumentSyncScheduler.js';
 import { oiSnapshotJob } from './oiSnapshotScheduler.js';

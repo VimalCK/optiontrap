@@ -7,7 +7,7 @@ import { HealthStatus, JobRunStatus, PluginState } from '../shared/appEnums.js';
 
 /**
  * @typedef {{ status: import('../shared/appEnums.js').HealthStatusId, output: string, time: string | null }} HealthCheck
- * @typedef {ReturnType<ReturnType<typeof import('./tradeEngine/host.js').createTradeEngine>['status']>} EngineStatus
+ * @typedef {ReturnType<ReturnType<typeof import('./pluginHost/host.js').createPluginHost>['status']>} EngineStatus
  */
 
 /** An epoch-ms time as a check's ISO time; null stays null. */

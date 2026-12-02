@@ -13,7 +13,7 @@ import {
   updateStockSetupSignal,
   withNamedAdvisoryLock,
 } from './db.js';
-import { AFTER_CLOSE_MINUTES } from './tradeEngine/market.js';
+import { AFTER_CLOSE_MINUTES } from './pluginHost/market.js';
 import { addDays, marketClock } from '../shared/marketTime.js';
 import { KiteApiError } from './kiteClient.js';
 import { fetchDayCandles } from './kiteCandles.js';

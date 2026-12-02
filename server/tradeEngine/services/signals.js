@@ -1,6 +1,6 @@
 /**
  * The signals service: turns a strategy's signals into automated paper
- * trades, a trade engine service (server/tradeEngine/host.js).
+ * trades, a trade engine service (server/pluginHost/host.js).
  *
  * A strategy (server/tradeEngine/strategies/) does its market work once for
  * all users and calls submit(strategyId, prepared). For every user with Algo
@@ -345,7 +345,7 @@ export function createSignalsService({
     id: SIGNALS_SERVICE_ID,
 
     /** Take the order service and trade monitor from the engine, and hear when automated orders settle. */
-    start(/** @type {import('../host.js').PluginContext} */ ctx) {
+    start(/** @type {import('../../pluginHost/host.js').PluginContext} */ ctx) {
       orders = ctx.services.orders;
       monitor = ctx.services.tradeMonitor;
       stopListening = orders.onSettled(settleOrder);

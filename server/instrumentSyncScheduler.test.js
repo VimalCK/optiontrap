@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { runPlugin } from './tradeEngine/runPlugin.fixture.js';
+import { runPlugin } from './pluginHost/runPlugin.fixture.js';
 
 const state = vi.hoisted(() => ({ fresh: false, admin: null, syncs: [] }));
 

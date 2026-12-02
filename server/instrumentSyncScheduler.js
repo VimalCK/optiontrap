@@ -5,7 +5,7 @@
  */
 
 import { getOrFetchInstruments, instrumentsAreFresh } from './instruments.js';
-import { INSTRUMENTS_REFRESH_MINUTES } from './tradeEngine/market.js';
+import { INSTRUMENTS_REFRESH_MINUTES } from './pluginHost/market.js';
 import { marketClock } from '../shared/marketTime.js';
 import { findWorkingAdminSession } from './oiHistoryScheduler.js';
 
@@ -31,7 +31,7 @@ async function syncIfStale() {
 
 export const instrumentSyncJob = {
   id: INSTRUMENT_SYNC_JOB_ID,
-  /** @param {import('./tradeEngine/host.js').PluginContext} ctx */
+  /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.daily(INSTRUMENTS_REFRESH_MINUTES, CHECK_INTERVAL_MS, syncIfStale);
   },

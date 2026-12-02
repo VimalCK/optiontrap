@@ -11,7 +11,7 @@ async function scoreOpenSignals() {
 
 export const signalOutcomesJob = {
   id: SIGNAL_OUTCOMES_JOB_ID,
-  /** @param {import('./tradeEngine/host.js').PluginContext} ctx */
+  /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.repeat(CHECK_INTERVAL_MS, scoreOpenSignals);
   },

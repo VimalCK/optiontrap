@@ -151,7 +151,7 @@ export const MarketStatus = Object.freeze({ PreOpen: 'PreOpen', Live: 'Live', Po
 
 /** @typedef {typeof MarketStatus[keyof typeof MarketStatus]} MarketStatusId */
 
-/** The trade engine's market events (server/tradeEngine/market.js): the session opens, or closes. */
+/** The trade engine's market events (server/pluginHost/market.js): the session opens, or closes. */
 export const MarketEvent = Object.freeze({ Open: 'Open', Close: 'Close' });
 
 /** @typedef {typeof MarketEvent[keyof typeof MarketEvent]} MarketEventId */

@@ -46,7 +46,7 @@ import { optionAnalyzerSetups } from './optionAnalyzerSetups.js';
 /**
  * @template [P=any]  what prepare hands to select
  * @typedef {StrategyInfo & {
- *   start: (ctx: import('../host.js').PluginContext) => unknown,
+ *   start: (ctx: import('../../pluginHost/host.js').PluginContext) => unknown,
  *   stop?: () => unknown,
  *   prepare: (input: StrategyInput) => P,
  *   select: (prepared: P, params: Record<string, any>, user: { allows: (signal: Signal) => boolean }) => Signal[],

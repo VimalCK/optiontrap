@@ -1,7 +1,7 @@
 /**
  * The session square-off service: no intraday position outlives its session,
  * whoever opened it (manual or automated) and whether or not the server was
- * running at the close. A trade engine service (server/tradeEngine/host.js).
+ * running at the close. A trade engine service (server/pluginHost/host.js).
  *
  * Every open intraday paper position from a session that has ended is closed
  * at that session's closing price, dated at its end, through the order service
@@ -68,7 +68,7 @@ export function createSessionSquareOff({
 } = {}) {
   /** The order service and the engine's log for this service (from the engine at start). */
   let orders = null;
-  /** @type {import('../host.js').PluginContext['log']} */
+  /** @type {import('../../pluginHost/host.js').PluginContext['log']} */
   let log = () => {};
   /** Positions already logged as having no price, so the minutely check doesn't repeat it. */
   const loggedNoPrice = new Set();
@@ -145,7 +145,7 @@ export function createSessionSquareOff({
     id: SESSION_SQUARE_OFF_SERVICE_ID,
 
     /** Run on the market clock: square off after each close, and pick up leftovers while the market is open. */
-    start(/** @type {import('../host.js').PluginContext} */ ctx) {
+    start(/** @type {import('../../pluginHost/host.js').PluginContext} */ ctx) {
       orders = ctx.services.orders;
       log = ctx.log;
       ctx.market.onClose(squareOffLeftovers);

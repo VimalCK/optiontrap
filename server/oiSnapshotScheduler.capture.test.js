@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { marketDayStartMs } from '../shared/marketTime.js';
 import { SnapshotContractType } from '../shared/analysisEnums.js';
-import { runPlugin } from './tradeEngine/runPlugin.fixture.js';
+import { runPlugin } from './pluginHost/runPlugin.fixture.js';
 
 const state = vi.hoisted(() => ({
   saves: [], // saveOiSnapshot arguments, in order (the fake oi_snapshots table)

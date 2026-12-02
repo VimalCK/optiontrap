@@ -1,6 +1,6 @@
 /**
  * The order service: the one path for every trade, a trade engine service
- * (server/tradeEngine/host.js). Manual orders (POST /api/orders) and the
+ * (server/pluginHost/host.js). Manual orders (POST /api/orders) and the
  * engine's own (the signals service's entries, the trade monitor's exits) are
  * placed, filled and cancelled here; the rules are in shared/orders.js
  * and shared/tradeRules.js, orders are kept in the orders table.
@@ -274,7 +274,7 @@ export function createOrderService({
     id: ORDERS_SERVICE_ID,
 
     /** Run on the market clock: watch at each open, cancel the session's open orders after each close. */
-    start(/** @type {import('../host.js').PluginContext} */ ctx) {
+    start(/** @type {import('../../pluginHost/host.js').PluginContext} */ ctx) {
       watch.start();
       ctx.market.onOpen(openSession);
       ctx.market.onClose(closeSession);

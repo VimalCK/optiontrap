@@ -69,7 +69,7 @@ const runAfterCloseScan = createDailyKiteJob({
 
 export const stockSetupJob = {
   id: STOCK_SETUPS_JOB,
-  /** @param {import('./tradeEngine/host.js').PluginContext} ctx */
+  /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.afterClose(CHECK_INTERVAL_MS, () => runAfterCloseScan(marketClock().date));
   },
