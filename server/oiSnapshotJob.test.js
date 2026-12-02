@@ -2,9 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 
 vi.mock('./db.js', () => ({}));
 vi.mock('./instruments.js', () => ({}));
-vi.mock('./oiHistoryScheduler.js', () => ({}));
+vi.mock('./oiHistoryJob.js', () => ({}));
 
-const { kiteQuoteTimeMs, pickChainWindow } = await import('./oiSnapshotScheduler.js');
+const { kiteQuoteTimeMs, pickChainWindow } = await import('./oiSnapshotJob.js');
 
 /** CE+PE at strikes 100..(100 + 10*(n-1)) for each expiry. */
 function chain(expiries, n = 11) {

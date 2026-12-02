@@ -7,7 +7,7 @@ vi.mock('./instruments.js', () => ({
   instrumentsAreFresh: async () => state.fresh,
   getOrFetchInstruments: async (apiKey) => { state.syncs.push(apiKey); state.fresh = true; return []; },
 }));
-vi.mock('./oiHistoryScheduler.js', () => ({ findWorkingAdminSession: async () => state.admin }));
+vi.mock('./oiHistoryJob.js', () => ({ findWorkingAdminSession: async () => state.admin }));
 
 const ADMIN = { apiKey: 'admin-key', accessToken: 'token' };
 const ist = (hhmm) => new Date(`2026-11-04T${hhmm}:00+05:30`);
@@ -18,7 +18,7 @@ beforeEach(async () => {
   Object.assign(state, { fresh: false, admin: null, syncs: [] });
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.resetModules();
-  ({ instrumentSyncJob } = await import('./instrumentSyncScheduler.js'));
+  ({ instrumentSyncJob } = await import('./instrumentSyncJob.js'));
 });
 
 afterEach(() => {

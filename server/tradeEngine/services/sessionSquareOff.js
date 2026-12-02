@@ -19,7 +19,7 @@
  * automated positions earlier in the day; this is the backstop.
  */
 import { getOpenIntradayPositionsBefore } from '../../db.js';
-import { findWorkingAdminSession } from '../../oiHistoryScheduler.js';
+import { findWorkingAdminSession } from '../../oiHistoryJob.js';
 import { fetchQuotes } from '../../kiteQuotes.js';
 import { fetchDayCandles } from '../../kiteCandles.js';
 import { isMarketOpen, lastSessionEnd, marketDate, sessionEnd } from '../../../shared/marketTime.js';

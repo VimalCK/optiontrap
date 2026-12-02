@@ -7,7 +7,7 @@
 import { getOrFetchInstruments, instrumentsAreFresh } from './instruments.js';
 import { INSTRUMENTS_REFRESH_MINUTES } from './pluginHost/market.js';
 import { marketClock } from '../shared/marketTime.js';
-import { findWorkingAdminSession } from './oiHistoryScheduler.js';
+import { findWorkingAdminSession } from './oiHistoryJob.js';
 
 export const INSTRUMENT_SYNC_JOB_ID = 'instrument-sync';
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;

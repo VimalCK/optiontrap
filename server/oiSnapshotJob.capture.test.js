@@ -20,7 +20,7 @@ vi.mock('./db.js', () => ({
   getUnderlyings: async () => Object.entries(SPOT_ROWS).map(([name, row]) => ({ name, ...row })),
 }));
 
-vi.mock('./oiHistoryScheduler.js', () => ({
+vi.mock('./oiHistoryJob.js', () => ({
   findWorkingAdminSession: async () => state.admin,
 }));
 
@@ -80,7 +80,7 @@ beforeEach(async () => {
   vi.stubGlobal('fetch', vi.fn(fakeKiteFetch));
   vi.spyOn(console, 'log').mockImplementation(() => {});
   vi.resetModules(); // fresh scheduler state (cached session, last slot) per test
-  scheduler = await import('./oiSnapshotScheduler.js');
+  scheduler = await import('./oiSnapshotJob.js');
 });
 
 afterEach(() => {

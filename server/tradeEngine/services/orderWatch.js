@@ -10,7 +10,7 @@ import { isMarketOpen, marketDate } from '../../../shared/marketTime.js';
  * ticker feed (admin session) in market hours. A tick that fills an order takes it off the watch first, so
  * it fills once.
  * @param {{
- *   findKiteSession: typeof import('../../oiHistoryScheduler.js').findWorkingAdminSession,
+ *   findKiteSession: typeof import('../../oiHistoryJob.js').findWorkingAdminSession,
  *   createFeed: typeof import('../../sharedTickerFeed.js').openSharedTickerFeed,
  *   clock: () => Date,
  *   log: (message: string) => void,

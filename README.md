@@ -19,7 +19,7 @@ place orders on your account.
 | **Accounts** | Kite OAuth login, subscriptions, admin pages (users, feedback inbox) |
 
 After the market closes, the server fetches the day's OI history for every
-tracked scrip (`server/oiHistoryScheduler.js`), so a day nobody fetched by hand
+tracked scrip (`server/oiHistoryJob.js`), so a day nobody fetched by hand
 isn't lost when its contracts expire.
 
 ## Stack

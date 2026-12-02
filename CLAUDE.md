@@ -22,7 +22,7 @@ It never places real orders. The user is the sole developer; prod (optiontrap.co
   Postgres advisory lock so one copy runs; a plug-in that fails is logged and shown on Admin Services while the others keep
   running. The app runs two hosts: the trade engine and the scheduled jobs.
 - **Scheduled jobs** `server/scheduledJobs.js`: background data work (OI snapshots, OI history, the stock scan, the
-  instrument sync, nightly jobs, signal outcomes; `*Scheduler.js`, `nightlyJobs.js`, `signalOutcomesJob.js`) as plug-ins
+  instrument sync, nightly jobs, signal outcomes; `*Job.js`, `nightlyJobs.js`, `signalOutcomesJob.js`) as plug-ins
   on their own host. A job never writes its own timer or time check:
   it asks `ctx.market` (`every`, `daily(at, ms, fn)`, `afterClose(ms, fn)`, `repeat`). Add a job by adding it to `JOBS`.
 - **Trade engine** `server/tradeEngine/`: the one runtime for trading, a plug-in host started with the server and alive as
@@ -370,7 +370,7 @@ instrument tokens in conditions, lookups, keys, defaults, maps, URLs, SQL filter
   rule is on: a buy that many ₹ below the LTP, a sell that many above. The trade stays validated while it waits; the order service tells
   listeners (`onSettled`) when it fills (executed) or is cancelled (rejected). Waiting auto orders count in the
   Max open positions and One position per instrument rules.
-- OI snapshots are taken every 10 minutes in market hours by `oiSnapshotScheduler.js`. OI history is fetched after close.
+- OI snapshots are taken every 10 minutes in market hours by `oiSnapshotJob.js`. OI history is fetched after close.
   Nightly jobs and the instrument sync run at 08:30 IST.
 - Automation: `shared/automation.js` defines trade kinds, sides, horizons (positional later),
   execution modes (live later) and the lifecycle selected → validated → executed → closed (`canMoveTo`: no skipping

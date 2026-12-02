@@ -5,7 +5,7 @@ import { Horizon } from '../../../shared/tradeEnums.js';
 vi.mock('../../db.js', () => ({}));
 vi.mock('../../kiteQuotes.js', () => ({ fetchQuotes: vi.fn() }));
 vi.mock('../../kiteCandles.js', () => ({ fetchDayCandles: vi.fn() }));
-vi.mock('../../oiHistoryScheduler.js', () => ({ findWorkingAdminSession: vi.fn() }));
+vi.mock('../../oiHistoryJob.js', () => ({ findWorkingAdminSession: vi.fn() }));
 
 const { createSessionSquareOff } = await import('./sessionSquareOff.js');
 const { SESSION_SQUARE_OFF } = await import('../positions.js');

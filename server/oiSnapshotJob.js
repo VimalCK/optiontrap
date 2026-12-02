@@ -7,7 +7,7 @@
 import { getAlwaysSnapshotSymbols, getTodayOiSnapshotTokens, getUnderlyings, saveOiSnapshot } from './db.js';
 import { getOrFetchInstruments } from './instruments.js';
 import { isMarketOpen, marketClock, marketDateTime, marketTimeLabel } from '../shared/marketTime.js';
-import { findWorkingAdminSession } from './oiHistoryScheduler.js';
+import { findWorkingAdminSession } from './oiHistoryJob.js';
 import { fetchQuotes } from './kiteQuotes.js';
 import { KiteApiError } from './kiteClient.js';
 import { Exchange, isOptionType } from '../shared/tradeEnums.js';

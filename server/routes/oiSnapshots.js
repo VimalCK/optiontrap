@@ -1,7 +1,7 @@
 import { asyncRouter, withFailureMessage } from '../asyncRoutes.js';
 import { subscriber } from '../authMiddleware.js';
 import { getLatestOiSnapshotTimestamp, getTodayOiSnapshots } from '../db.js';
-import { watchOiSnapshotSymbol } from '../oiSnapshotScheduler.js';
+import { watchOiSnapshotSymbol } from '../oiSnapshotJob.js';
 import { sendError, sendOk } from '../replies.js';
 
 export const oiSnapshotRoutes = asyncRouter();

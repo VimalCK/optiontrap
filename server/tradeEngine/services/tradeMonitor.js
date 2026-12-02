@@ -30,7 +30,7 @@
  */
 import { NOT_FOUND } from '../positions.js';
 import { openSharedTickerFeed } from '../../sharedTickerFeed.js';
-import { findWorkingAdminSession } from '../../oiHistoryScheduler.js';
+import { findWorkingAdminSession } from '../../oiHistoryJob.js';
 import { marketDate } from '../../../shared/marketTime.js';
 import { betterPrice } from '../../../shared/trailingStop.js';
 import { engineLogger } from '../../engineLog.js';

@@ -13,7 +13,7 @@ import {
   pingDb,
 } from '../db.js';
 import { NIGHTLY_JOB_PREFIX, nightlyJobsStatus } from '../nightlyJobs.js';
-import { OI_HISTORY_JOB } from '../oiHistoryScheduler.js';
+import { OI_HISTORY_JOB } from '../oiHistoryJob.js';
 import { nightlyJobsHealth, tradeEngineHealth, unreadableHealth } from '../serviceHealth.js';
 import { IS_PROD } from '../serverConfig.js';
 import { tradeEngine } from '../tradeEngine/index.js';

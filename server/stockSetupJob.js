@@ -9,7 +9,7 @@ import {
   getWatchlistStocks,
 } from './db.js';
 import { marketClock } from '../shared/marketTime.js';
-import { OI_HISTORY_JOB, findWorkingAdminSession } from './oiHistoryScheduler.js';
+import { OI_HISTORY_JOB, findWorkingAdminSession } from './oiHistoryJob.js';
 import { scanStock, syncStockCandles } from './stockCandles.js';
 import { createDailyKiteJob } from './dailyKiteJob.js';
 

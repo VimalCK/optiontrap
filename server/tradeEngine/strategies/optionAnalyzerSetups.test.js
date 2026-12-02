@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 
 // Keep the real database, Kite session lookup and instrument list out of the default dependencies.
 vi.mock('../../db.js', () => ({ getLatestOiSnapshotTimestamp: vi.fn(), getTodayOiSnapshots: vi.fn(), getUnderlyings: vi.fn() }));
-vi.mock('../../oiHistoryScheduler.js', () => ({ findWorkingAdminSession: vi.fn() }));
+vi.mock('../../oiHistoryJob.js', () => ({ findWorkingAdminSession: vi.fn() }));
 vi.mock('../../instruments.js', () => ({ getOrFetchInstruments: vi.fn() }));
 
 const { createOptionAnalyzerSetups, optionAnalyzerSetups, underlyingSetups } = await import('./optionAnalyzerSetups.js');

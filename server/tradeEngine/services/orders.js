@@ -56,7 +56,7 @@ import {
 } from '../../db.js';
 import { NOT_FOUND, MANUAL_EXIT, closablePosition, closePosition, openPosition, squareOffable } from '../positions.js';
 import { openSharedTickerFeed } from '../../sharedTickerFeed.js';
-import { findWorkingAdminSession } from '../../oiHistoryScheduler.js';
+import { findWorkingAdminSession } from '../../oiHistoryJob.js';
 import { fetchQuotes } from '../../kiteQuotes.js';
 import { isMarketOpen, lastSessionEnd } from '../../../shared/marketTime.js';
 import { normalizeTradeInput } from '../../../shared/tradeRules.js';

@@ -1,4 +1,4 @@
-/** The after-close OI history job also scores each scrip right after fetching it (oiHistoryScheduler.js). */
+/** The after-close OI history job also scores each scrip right after fetching it (oiHistoryJob.js). */
 import { evaluateTradeSetupSignalOutcomes } from './db.js';
 
 export const SIGNAL_OUTCOMES_JOB_ID = 'signal-outcomes';

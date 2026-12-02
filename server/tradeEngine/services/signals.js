@@ -41,7 +41,7 @@ import {
 } from '../../db.js';
 import { getAutomatedUsers } from '../automationConfigs.js';
 import { fetchQuotes } from '../../kiteQuotes.js';
-import { findWorkingAdminSession } from '../../oiHistoryScheduler.js';
+import { findWorkingAdminSession } from '../../oiHistoryJob.js';
 import { getOrFetchInstruments } from '../../instruments.js';
 import { marketFillPrice } from '../fillPrice.js';
 import { checkStrategySettings, executionModes, tradeKind } from '../../../shared/automation.js';

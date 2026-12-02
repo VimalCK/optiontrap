@@ -28,7 +28,7 @@ import { withSpot } from '../../../shared/optionAnalysis/velocityPattern.js';
 import { SINGLE_OPTION_SETUPS, rankSetups } from '../../../shared/optionAnalysis/setupOverview.js';
 import { marketDate } from '../../../shared/marketTime.js';
 import { getLatestOiSnapshotTimestamp, getTodayOiSnapshots, getUnderlyings } from '../../db.js';
-import { findWorkingAdminSession } from '../../oiHistoryScheduler.js';
+import { findWorkingAdminSession } from '../../oiHistoryJob.js';
 import { getOrFetchInstruments } from '../../instruments.js';
 import { Exchange, ParamType, isOptionType } from '../../../shared/tradeEnums.js';
 import { setupPatternLabel } from '../../../shared/analysisEnums.js';

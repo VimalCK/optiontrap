@@ -4,7 +4,7 @@ import { Horizon } from '../../../shared/tradeEnums.js';
 // Keep the real database, positions and Kite session lookup out of the default dependencies.
 vi.mock('../../db.js', () => ({}));
 vi.mock('../positions.js', () => ({ NOT_FOUND: 'NOT_FOUND', MANUAL_EXIT: { ruleId: null, reason: 'Exited manually' }, squareOffable: vi.fn() }));
-vi.mock('../../oiHistoryScheduler.js', () => ({ findWorkingAdminSession: vi.fn() }));
+vi.mock('../../oiHistoryJob.js', () => ({ findWorkingAdminSession: vi.fn() }));
 
 const { createOrderService } = await import('./orders.js');
 const { CANCELLED_AT_CLOSE, CANCELLED_BY_USER } = await import('../../../shared/orders.js');

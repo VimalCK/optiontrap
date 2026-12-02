@@ -5,7 +5,7 @@ import { Horizon } from '../../../shared/tradeEnums.js';
 vi.mock('../../db.js', () => ({}));
 vi.mock('../automationConfigs.js', () => ({}));
 vi.mock('../../kiteQuotes.js', () => ({ fetchQuotes: vi.fn() }));
-vi.mock('../../oiHistoryScheduler.js', () => ({ findWorkingAdminSession: vi.fn() }));
+vi.mock('../../oiHistoryJob.js', () => ({ findWorkingAdminSession: vi.fn() }));
 vi.mock('../../instruments.js', () => ({ getOrFetchInstruments: vi.fn() }));
 vi.mock('../strategies/index.js', () => ({ STRATEGIES: [] }));
 

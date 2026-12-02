@@ -5,7 +5,7 @@ import { Horizon } from '../../../shared/tradeEnums.js';
 vi.mock('../../db.js', () => ({}));
 vi.mock('../automationConfigs.js', () => ({}));
 vi.mock('../positions.js', () => ({ NOT_FOUND: 'NOT_FOUND' }));
-vi.mock('../../oiHistoryScheduler.js', () => ({ findWorkingAdminSession: vi.fn() }));
+vi.mock('../../oiHistoryJob.js', () => ({ findWorkingAdminSession: vi.fn() }));
 
 const { createTradeMonitor, monitorHealth } = await import('./tradeMonitor.js');
 const { defaultRuleSettings } = await import('../../../shared/rules/ruleSettings.js');

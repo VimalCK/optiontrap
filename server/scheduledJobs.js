@@ -5,10 +5,10 @@
  */
 import { createPluginHost } from './pluginHost/host.js';
 import { signalOutcomesJob } from './signalOutcomesJob.js';
-import { instrumentSyncJob } from './instrumentSyncScheduler.js';
-import { oiSnapshotJob } from './oiSnapshotScheduler.js';
-import { oiHistoryJob } from './oiHistoryScheduler.js';
-import { stockSetupJob } from './stockSetupScheduler.js';
+import { instrumentSyncJob } from './instrumentSyncJob.js';
+import { oiSnapshotJob } from './oiSnapshotJob.js';
+import { oiHistoryJob } from './oiHistoryJob.js';
+import { stockSetupJob } from './stockSetupJob.js';
 import { nightlyJobsJob } from './nightlyJobs.js';
 import { PluginKind } from '../shared/appEnums.js';
 
