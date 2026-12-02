@@ -4,7 +4,7 @@
  */
 
 import { getInstrumentsDate, getInstruments, saveInstruments, withAdvisoryLock } from './db.js';
-import { currentInstrumentListStart } from './pluginHost/market.js';
+import { addDays, marketClock, marketDateTime } from '../shared/marketTime.js';
 import { kiteClient } from './kiteClient.js';
 import { Exchange, InstrumentType, OptionType } from '../shared/tradeEnums.js';
 
@@ -193,6 +193,16 @@ async function fetchFromKite(apiKey, accessToken) {
   }
 
   return combined;
+}
+
+/** By 08:30 Zerodha has published the day's instrument list. */
+export const INSTRUMENTS_REFRESH_MINUTES = 8 * 60 + 30;
+
+/** A table loaded earlier than this is out of date. */
+export function currentInstrumentListStart(now = new Date()) {
+  const { date, minutes } = marketClock(now);
+  const day = minutes >= INSTRUMENTS_REFRESH_MINUTES ? date : addDays(date, -1);
+  return marketDateTime(day, INSTRUMENTS_REFRESH_MINUTES).getTime();
 }
 
 /**

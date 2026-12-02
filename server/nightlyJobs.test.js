@@ -1,6 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { latestNightlyDate, nightlyJobsStatus, selectJobFiles } from './nightlyJobs.js';
-import { isNightlyJobTime } from './pluginHost/market.js';
+import { isNightlyJobTime, latestNightlyDate, nightlyJobsStatus, selectJobFiles } from './nightlyJobs.js';
 import { runPlugin } from './pluginHost/runPlugin.fixture.js';
 
 // Fake scheduled_job_runs: job -> date -> status (a failed run's error saved as 'boom'). Hoisted so the db.js mock can use it.

@@ -22,7 +22,6 @@ import {
   query,
   runSqlScript,
 } from './db.js';
-import { NIGHTLY_JOBS_MINUTES, isNightlyJobTime } from './pluginHost/market.js';
 import { addDays, marketClock } from '../shared/marketTime.js';
 import { JobRunStatus } from '../shared/appEnums.js';
 
@@ -87,6 +86,14 @@ async function runNightlyJobs(date) {
         .catch(() => {});
     }
   }
+}
+
+/** 08:30 market time: when the nightly jobs run, every day of the week. */
+export const NIGHTLY_JOBS_MINUTES = 8 * 60 + 30;
+
+/** A server that was down at 08:30 runs them as soon as it's back. */
+export function isNightlyJobTime(now = new Date()) {
+  return marketClock(now).minutes >= NIGHTLY_JOBS_MINUTES;
 }
 
 export function latestNightlyDate(now = new Date()) {

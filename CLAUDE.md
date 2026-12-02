@@ -23,8 +23,9 @@ It never places real orders. The user is the sole developer; prod (optiontrap.co
   running. The app runs two hosts: the trade engine and the scheduled jobs.
 - **Scheduled jobs** `server/scheduledJobs.js`: background data work (OI snapshots, OI history, the stock scan, the
   instrument sync, nightly jobs, signal outcomes; `*Job.js`, `nightlyJobs.js`, `signalOutcomesJob.js`) as plug-ins
-  on their own host. A job never writes its own timer or time check:
-  it asks `ctx.market` (`every`, `daily(at, ms, fn)`, `afterClose(ms, fn)`, `repeat`). Add a job by adding it to `JOBS`.
+  on their own host. Each job is self-contained: it holds its own run time and decides itself whether to run or skip.
+  The market clock only raises the events (`ctx.market`: `every`, `daily(at, ms, fn)`, `afterClose(ms, fn)`, `repeat`) and
+  knows no job's time; a job never writes its own timer. Add a job by adding it to `JOBS`.
 - **Trade engine** `server/tradeEngine/`: the one runtime for trading, a plug-in host started with the server and alive as
   long as it (`index.js` builds it: its services, then its strategies).
   - **Services** (`services/`): `orders` (every order, manual or automated, entry or exit), `signals` (a strategy's signals →
@@ -100,8 +101,7 @@ It never places real orders. The user is the sole developer; prod (optiontrap.co
    - Browser helpers: `istDateString`, `istTimeLabel`, `istDaysUntil`, `formatCalendarDate`, `getMarketStatus`, `isMarketLive`
      in `src/utils/marketStatus.ts`.
    - Shared helpers: `shared/marketTime.js` (`marketClock`, `marketDate`, `isMarketOpen`, `isTradingDay`, `MARKET_TIME_ZONE`).
-   - The server uses the shared helpers too. When the scheduled jobs run (08:30 IST, after the close) is set in
-     `server/pluginHost/market.js` (`NIGHTLY_JOBS_MINUTES`, `AFTER_CLOSE_MINUTES`, …).
+   - The server uses the shared helpers too.
    - Convert any local time the user mentions to IST before reasoning about it.
 7. **One code path per concept.** When two screens show the same data (e.g. Portfolio and Dashboard holdings), share a
    hook/service, so the screens can't disagree. Extend the shared one; don't fork logic per page.

@@ -4,6 +4,7 @@ import { runPlugin } from './pluginHost/runPlugin.fixture.js';
 const state = vi.hoisted(() => ({ fresh: false, admin: null, syncs: [] }));
 
 vi.mock('./instruments.js', () => ({
+  INSTRUMENTS_REFRESH_MINUTES: 8 * 60 + 30,
   instrumentsAreFresh: async () => state.fresh,
   getOrFetchInstruments: async (apiKey) => { state.syncs.push(apiKey); state.fresh = true; return []; },
 }));

@@ -4,8 +4,7 @@
  * (getOrFetchInstruments), and this job then finds it current.
  */
 
-import { getOrFetchInstruments, instrumentsAreFresh } from './instruments.js';
-import { INSTRUMENTS_REFRESH_MINUTES } from './pluginHost/market.js';
+import { INSTRUMENTS_REFRESH_MINUTES, getOrFetchInstruments, instrumentsAreFresh } from './instruments.js';
 import { marketClock } from '../shared/marketTime.js';
 import { findWorkingAdminSession } from './oiHistoryJob.js';
 
