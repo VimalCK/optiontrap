@@ -11,7 +11,7 @@ import {
 import { marketClock } from '../shared/marketTime.js';
 import { OI_HISTORY_JOB, findWorkingAdminSession } from './oiHistoryJob.js';
 import { scanStock, syncStockCandles } from './stockCandles.js';
-import { createDailyKiteJob } from './dailyKiteJob.js';
+import { createDailyKiteJob, latestRunReport } from './dailyKiteJob.js';
 
 export const STOCK_SETUPS_JOB = 'stock-setups-after-close';
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
@@ -69,6 +69,9 @@ const runAfterCloseScan = createDailyKiteJob({
 
 export const stockSetupJob = {
   id: STOCK_SETUPS_JOB,
+  label: 'Stock scan',
+  /** This job's latest run, for Admin Services. */
+  report: () => latestRunReport(STOCK_SETUPS_JOB, 'Stock scan'),
   /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.afterClose(CHECK_INTERVAL_MS, () => runAfterCloseScan(marketClock().date));

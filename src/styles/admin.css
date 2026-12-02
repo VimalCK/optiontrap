@@ -529,6 +529,54 @@
 .hx-service__body strong { font-size: 14px; font-weight: 700; }
 .hx-service__body small { font-size: 12px; color: var(--text-secondary); }
 
+/* Scheduled Jobs' jobs: one line each, indented to the row's text (padding + icon + gap); two columns when all show. */
+.hx-jobs {
+  display: grid;
+  gap: 6px 24px;
+  margin: 0;
+  padding: 4px 24px 16px 70px;
+  list-style: none;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.hx-jobs:last-child { border-bottom: none; }
+
+/* The jobs belong to the row above them: one divider, under the jobs. */
+.hx-service:has(+ .hx-jobs) { border-bottom: none; padding-bottom: 8px; }
+.hx-jobs--all { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+
+.hx-job {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  font-size: 12px;
+}
+
+.hx-job__dot {
+  flex-shrink: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+}
+
+.hx-job__dot--up { background: var(--profit); }
+.hx-job__dot--warn { background: var(--warn); }
+.hx-job__dot--down { background: var(--loss); }
+.hx-job__name { flex-shrink: 0; font-weight: 600; }
+
+.hx-job__output {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hx-jobs__chevron { transition: transform 0.15s ease; }
+.hx-jobs__chevron--open { transform: rotate(180deg); }
+
 .hx-badge {
   display: inline-flex;
   align-items: center;

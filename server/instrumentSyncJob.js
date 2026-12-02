@@ -30,6 +30,7 @@ async function syncIfStale() {
 
 export const instrumentSyncJob = {
   id: INSTRUMENT_SYNC_JOB_ID,
+  label: 'Instrument sync',
   /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.daily(INSTRUMENTS_REFRESH_MINUTES, CHECK_INTERVAL_MS, syncIfStale);

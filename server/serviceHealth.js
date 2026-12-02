@@ -7,6 +7,7 @@ import { HealthStatus, JobRunStatus, PluginState } from '../shared/appEnums.js';
 
 /**
  * @typedef {{ status: import('../shared/appEnums.js').HealthStatusId, output: string, time: string | null }} HealthCheck
+ * @typedef {HealthCheck & { name: string }} NamedHealthCheck  one job's own check, a child row under Scheduled Jobs
  * @typedef {ReturnType<ReturnType<typeof import('./pluginHost/host.js').createPluginHost>['status']>} EngineStatus
  */
 
@@ -48,24 +49,37 @@ const dayLabel = (/** @type {string} */ date) =>
   new Date(`${date}T00:00:00Z`).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' });
 
 /**
- * The nightly jobs (nightlyJobs.js, from 08:30 IST) for the latest due date:
- * fails when a job failed, warns when some haven't run, passes when all are
- * done or still running.
- * @param {Awaited<ReturnType<typeof import('./nightlyJobs.js').nightlyJobsStatus>>} status
- * @returns {HealthCheck}
+ * A job's run (scheduled_job_runs) as its check: done or running passes, failed fails with its error, and one that
+ * hasn't run warns. `date` is null when the job has never run.
+ * @param {string} name
+ * @param {{ date: string | null, status: string | null, error?: string | null }} run
+ * @returns {NamedHealthCheck}
  */
-export function nightlyJobsHealth({ date, jobs }) {
-  const day = dayLabel(date);
-  if (jobs.length === 0) return { status: HealthStatus.Pass, output: 'No nightly jobs', time: null };
-  const of = (/** @type {number} */ n) => `${n} of ${jobs.length}`;
-  const failed = jobs.filter((job) => job.status === JobRunStatus.Failed);
-  if (failed.length > 0) {
-    return { status: HealthStatus.Fail, output: `${of(failed.length)} failed for ${day} · ${failed[0].file}: ${failed[0].error ?? 'no error saved'}`, time: null };
+export function jobRunCheck(name, { date, status, error = null }) {
+  if (status === null || date === null) {
+    return { name, status: HealthStatus.Warn, output: date ? `Not run for ${dayLabel(date)}` : 'Not run yet', time: null };
   }
-  const done = jobs.filter((job) => job.status === JobRunStatus.Done).length;
-  if (done === jobs.length) return { status: HealthStatus.Pass, output: `All ${countLabel(jobs.length, 'job')} done for ${day}`, time: null };
-  if (jobs.some((job) => job.status === JobRunStatus.Running)) return { status: HealthStatus.Pass, output: `Running for ${day} · ${of(done)} done`, time: null };
-  return { status: HealthStatus.Warn, output: `${of(jobs.length - done)} not run for ${day}`, time: null };
+  const day = dayLabel(date);
+  if (status === JobRunStatus.Failed) return { name, status: HealthStatus.Fail, output: `Failed for ${day} · ${error ?? 'no error saved'}`, time: null };
+  if (status === JobRunStatus.Running) return { name, status: HealthStatus.Pass, output: `Running for ${day}`, time: null };
+  return { name, status: HealthStatus.Pass, output: `Done for ${day}`, time: null };
+}
+
+/**
+ * The scheduled jobs, one child per job's own check: fails when any job fails, warns while the host stands by or a
+ * job warns, passes when every job does.
+ * @param {{ running: boolean, checks: NamedHealthCheck[] }} report  the jobs host's reports()
+ * @returns {HealthCheck & { children: NamedHealthCheck[] }}
+ */
+export function scheduledJobsHealth({ running, checks }) {
+  const row = (/** @type {import('../shared/appEnums.js').HealthStatusId} */ status, /** @type {string} */ output) => ({ status, output, time: null, children: checks });
+  const of = (/** @type {number} */ n) => `${n} of ${checks.length}`;
+  const failing = checks.filter((check) => check.status === HealthStatus.Fail).length;
+  if (failing > 0) return row(HealthStatus.Fail, `${of(failing)} failing`);
+  if (!running) return row(HealthStatus.Warn, 'Standing by · not holding the jobs lock');
+  const warning = checks.filter((check) => check.status === HealthStatus.Warn).length;
+  if (warning > 0) return row(HealthStatus.Warn, `${of(warning)} need a look`);
+  return row(HealthStatus.Pass, `All ${countLabel(checks.length, 'job')} OK`);
 }
 
 /** A check whose status couldn't be read (e.g. the database is down). */

@@ -19,7 +19,7 @@ import {
 } from './db.js';
 import { addDays, marketClock } from '../shared/marketTime.js';
 import { fetchOiHistoryMonth } from './oiHistoryFetch.js';
-import { createDailyKiteJob } from './dailyKiteJob.js';
+import { createDailyKiteJob, latestRunReport } from './dailyKiteJob.js';
 import { kiteClient } from './kiteClient.js';
 
 export const OI_HISTORY_JOB = 'oi-history-after-close';
@@ -92,6 +92,9 @@ const runAfterCloseFetch = createDailyKiteJob({
 
 export const oiHistoryJob = {
   id: OI_HISTORY_JOB,
+  label: 'OI history',
+  /** This job's latest run, for Admin Services. */
+  report: () => latestRunReport(OI_HISTORY_JOB, 'OI history'),
   /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.afterClose(CHECK_INTERVAL_MS, () => runAfterCloseFetch(marketClock().date));

@@ -3,8 +3,9 @@
  *   Done    the work finished; not run again that date
  *   Failed  Kite refused the login part-way, or the work threw; the next check runs it again
  */
-import { claimScheduledJobRun, finishScheduledJobRun, getScheduledJobStatus } from './db.js';
+import { claimScheduledJobRun, finishScheduledJobRun, getScheduledJobRuns, getScheduledJobStatus } from './db.js';
 import { JobRunStatus } from '../shared/appEnums.js';
+import { jobRunCheck } from './serviceHealth.js';
 
 /**
  * @typedef {{ apiKey: string, accessToken: string, userId: string }} AdminKite
@@ -78,4 +79,15 @@ export function createDailyKiteJob({ job, findSession, dependsOn, work }) {
       await recordFailure(date, /** @type {Error} */ (err), results);
     }
   };
+}
+
+/**
+ * A daily job's latest run as its check, for its plug-in's report().
+ * @param {string} job
+ * @param {string} name
+ * @returns {Promise<import('./serviceHealth.js').NamedHealthCheck[]>}
+ */
+export async function latestRunReport(job, name) {
+  const [run] = await getScheduledJobRuns(job, 1);
+  return [jobRunCheck(name, run ? { date: run.run_date, status: run.status, error: run.detail?.error ?? null } : { date: null, status: null })];
 }

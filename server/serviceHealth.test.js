@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { countLabel, healthTime, nightlyJobsHealth, tradeEngineHealth, unreadableHealth } from './serviceHealth.js';
+import { countLabel, healthTime, jobRunCheck, scheduledJobsHealth, tradeEngineHealth, unreadableHealth } from './serviceHealth.js';
 
 const NOON = new Date('2026-11-05T06:30:00Z'); // Thu 12:00 IST
 const NOON_ISO = NOON.toISOString();
@@ -50,23 +50,37 @@ describe('check helpers', () => {
   });
 });
 
-describe('nightlyJobsHealth', () => {
-  const job = (file, status, error = null) => ({ file, status, error });
-  const status = (jobs) => ({ date: '2026-11-11', jobs });
-
-  it('passes when every job is done, or some are still running', () => {
-    expect(nightlyJobsHealth(status([job('010_a.sql', 'Done'), job('020_b.js', 'Done')])))
-      .toEqual({ status: 'Pass', output: 'All 2 jobs done for 11 Nov', time: null });
-    expect(nightlyJobsHealth(status([job('010_a.sql', 'Done'), job('020_b.js', 'Running')])))
-      .toEqual({ status: 'Pass', output: 'Running for 11 Nov · 1 of 2 done', time: null });
-    expect(nightlyJobsHealth(status([])).status).toBe('Pass');
+describe('jobRunCheck', () => {
+  it('passes a done or running run, and fails a failed one with its error', () => {
+    expect(jobRunCheck('OI history', { date: '2026-12-02', status: 'Done' })).toEqual({ name: 'OI history', status: 'Pass', output: 'Done for 02 Dec', time: null });
+    expect(jobRunCheck('OI history', { date: '2026-12-02', status: 'Running' }).output).toBe('Running for 02 Dec');
+    expect(jobRunCheck('OI history', { date: '2026-12-02', status: 'Failed', error: 'Kite refused' }))
+      .toEqual({ name: 'OI history', status: 'Fail', output: 'Failed for 02 Dec · Kite refused', time: null });
+    expect(jobRunCheck('OI history', { date: '2026-12-02', status: 'Failed' }).output).toBe('Failed for 02 Dec · no error saved');
   });
 
-  it('warns when some jobs have not run, and fails with the first failure', () => {
-    expect(nightlyJobsHealth(status([job('010_a.sql', 'Done'), job('020_b.js', null)])))
-      .toEqual({ status: 'Warn', output: '1 of 2 not run for 11 Nov', time: null });
-    expect(nightlyJobsHealth(status([job('010_a.sql', 'Failed', 'timeout'), job('020_b.js', 'Done')])))
-      .toEqual({ status: 'Fail', output: '1 of 2 failed for 11 Nov · 010_a.sql: timeout', time: null });
+  it("warns when the job hasn't run for its date, or ever", () => {
+    expect(jobRunCheck('Purge settled orders', { date: '2026-12-03', status: null })).toEqual({ name: 'Purge settled orders', status: 'Warn', output: 'Not run for 03 Dec', time: null });
+    expect(jobRunCheck('1-minute snapshots', { date: null, status: null }).output).toBe('Not run yet');
+  });
+});
+
+describe('scheduledJobsHealth', () => {
+  const check = (name, status) => ({ name, status, output: status, time: null });
+
+  it('passes when every job passes, and lists each job as a child', () => {
+    const checks = [check('OI history', 'Pass'), check('Stock scan', 'Pass')];
+    expect(scheduledJobsHealth({ running: true, checks })).toEqual({ status: 'Pass', output: 'All 2 jobs OK', time: null, children: checks });
+  });
+
+  it('fails when any job fails, before warnings', () => {
+    const checks = [check('OI history', 'Fail'), check('Stock scan', 'Warn'), check('OI snapshots', 'Pass')];
+    expect(scheduledJobsHealth({ running: true, checks })).toMatchObject({ status: 'Fail', output: '1 of 3 failing', children: checks });
+  });
+
+  it('warns when a job warns, or while another server holds the jobs', () => {
+    expect(scheduledJobsHealth({ running: true, checks: [check('a', 'Warn'), check('b', 'Pass')] })).toMatchObject({ status: 'Warn', output: '1 of 2 need a look' });
+    expect(scheduledJobsHealth({ running: false, checks: [check('a', 'Pass')] })).toMatchObject({ status: 'Warn', output: 'Standing by · not holding the jobs lock' });
   });
 });
 

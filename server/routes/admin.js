@@ -12,9 +12,10 @@ import {
   getUsageStats,
   pingDb,
 } from '../db.js';
-import { NIGHTLY_JOB_PREFIX, nightlyJobsStatus } from '../nightlyJobs.js';
+import { NIGHTLY_JOB_PREFIX } from '../nightlyJobs.js';
 import { OI_HISTORY_JOB } from '../oiHistoryJob.js';
-import { nightlyJobsHealth, tradeEngineHealth, unreadableHealth } from '../serviceHealth.js';
+import { scheduledJobsHealth, tradeEngineHealth, unreadableHealth } from '../serviceHealth.js';
+import { scheduledJobs } from '../scheduledJobs.js';
 import { IS_PROD } from '../serverConfig.js';
 import { tradeEngine } from '../tradeEngine/index.js';
 import { SubscriptionAction } from '../../shared/appEnums.js';
@@ -38,11 +39,11 @@ adminRoutes.get('/api/admin/health', admin, async (req, res) => {
   const dbConnected = await pingDb();
 
   // Gather metrics independently so a single failure doesn't blank the page.
-  const [usage, feedback, lastOi, nightly] = await Promise.allSettled([
+  const [usage, feedback, lastOi, jobs] = await Promise.allSettled([
     getUsageStats(),
     getFeedbackCounts(),
     getNewestOiSnapshotTimestamp(),
-    nightlyJobsStatus(),
+    scheduledJobs.reports(),
   ]);
 
   const val = (r, fallback) => (r.status === 'fulfilled' ? r.value : fallback);
@@ -61,7 +62,7 @@ adminRoutes.get('/api/admin/health', admin, async (req, res) => {
     feedback: val(feedback, { total: 0, open: 0 }),
     checks: {
       tradeEngine: tradeEngineHealth(tradeEngine.status()),
-      nightlyJobs: nightly.status === 'fulfilled' ? nightlyJobsHealth(nightly.value) : unreadableHealth('job runs', nightly.reason),
+      scheduledJobs: jobs.status === 'fulfilled' ? scheduledJobsHealth(jobs.value) : { ...unreadableHealth('job runs', jobs.reason), children: [] },
     },
     server: {
       uptimeSeconds: Math.round(process.uptime()),

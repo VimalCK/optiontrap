@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { isNightlyJobTime, latestNightlyDate, nightlyJobsStatus, selectJobFiles } from './nightlyJobs.js';
+import { isNightlyJobTime, latestNightlyDate, nightlyJobLabel, nightlyJobsStatus, selectJobFiles } from './nightlyJobs.js';
 import { runPlugin } from './pluginHost/runPlugin.fixture.js';
 
 // Fake scheduled_job_runs: job -> date -> status (a failed run's error saved as 'boom'). Hoisted so the db.js mock can use it.
@@ -142,5 +142,12 @@ describe('nightlyJobsStatus', () => {
 
     const early = await nightlyJobsStatus(ist('07:00', '2026-11-04')); // before 08:30: yesterday's run
     expect(early.jobs[0]).toEqual({ file: first.file, status: 'Failed', error: 'boom' });
+  });
+});
+
+describe('nightlyJobLabel', () => {
+  it('names a job file in words, without its order number and extension', () => {
+    expect(nightlyJobLabel('010_purge_old_oi_history.sql')).toBe('Purge old OI history');
+    expect(nightlyJobLabel('050_purge_settled_orders.js')).toBe('Purge settled orders');
   });
 });

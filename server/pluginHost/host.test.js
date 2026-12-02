@@ -114,6 +114,36 @@ describe('a plug-in host with services and strategies, as the trade engine', () 
   });
 });
 
+describe('the host reports', () => {
+  it("gives each plug-in's own report, or its state when it has none", async () => {
+    const { engine } = setup({
+      services: [{ id: 'orders', label: 'Orders', start: async () => {} }],
+      strategies: [
+        { id: 'broken', start: async () => { throw new Error('no data'); } },
+        { id: 'daily', start: async () => {}, report: async () => [{ name: 'Daily', status: 'Pass', output: 'Done for 02 Dec', time: null }] },
+        { id: 'unreadable', label: 'Unreadable', start: async () => {}, report: async () => { throw new Error('db down'); } },
+      ],
+    });
+    await engine.start();
+    expect(await engine.reports()).toEqual({
+      running: true,
+      checks: [
+        { name: 'Orders', status: 'Pass', output: 'Running on this server', time: null },
+        { name: 'broken', status: 'Fail', output: 'Could not start · no data', time: null },
+        { name: 'Daily', status: 'Pass', output: 'Done for 02 Dec', time: null },
+        { name: 'Unreadable', status: 'Fail', output: "Couldn't read its status · db down", time: null },
+      ],
+    });
+  });
+
+  it('says a plug-in without a report is not running here while the host stands by', async () => {
+    const { engine, holdLock } = setup({ services: [{ id: 'orders', start: async () => {} }], strategies: [] });
+    holdLock.mockResolvedValueOnce(null);
+    await engine.start();
+    expect(await engine.reports()).toEqual({ running: false, checks: [{ name: 'orders', status: 'Warn', output: 'Not running on this server', time: null }] });
+  });
+});
+
 describe('a plug-in host of scheduled jobs', () => {
   it('holds its own lock, starts its jobs with no services, and logs under its own name', async () => {
     const holdLock = vi.fn(async () => ({ release: async () => {} }));

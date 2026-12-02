@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { getHealth, HealthCheck, HealthReport } from '@/services/admin';
+import { getHealth, HealthCheck, HealthReport, NamedHealthCheck } from '@/services/admin';
 import {
-  ConnectionIcon, SettingsIcon, LinkIcon, UserIcon, AnalyticsIcon, AutomationIcon, CalendarIcon,
+  ConnectionIcon, SettingsIcon, LinkIcon, UserIcon, AnalyticsIcon, AutomationIcon, CalendarIcon, ChevronDownIcon,
 } from '@/components/icons/Icons';
+import IconButton from '@/components/IconButton/IconButton';
 import { formatCalendarDate, istDateString, istTimeLabel } from '@/utils/marketStatus';
 import { HealthStatus } from '../../shared/appEnums.js';
 import { HealthTone, type HealthToneId, MessageTone } from '@/utils/uiEnums';
@@ -57,7 +58,8 @@ export function oiFeedStatus(newest: number | null, now: Date = new Date()): { t
   };
 }
 
-export const HealthCheckRow: React.FC<{ icon: React.ReactNode; name: string; check: HealthCheck }> = ({ icon, name, check }) => {
+/** A service's check; `action` (e.g. a show-more button) sits before its badge. */
+export const HealthCheckRow: React.FC<{ icon: React.ReactNode; name: string; check: HealthCheck; action?: React.ReactNode }> = ({ icon, name, check, action }) => {
   const badge = CHECK_BADGES[check.status];
   return (
     <div className="hx-service">
@@ -66,12 +68,47 @@ export const HealthCheckRow: React.FC<{ icon: React.ReactNode; name: string; che
         <strong>{name}</strong>
         <small>{check.time ? `${check.output} · ${checkTimeLabel(check.time)}` : check.output}</small>
       </div>
+      {action}
       <span className={`hx-badge hx-badge--${badge.tone.toLowerCase()}`}><i />{badge.label}</span>
     </div>
   );
 };
 
-/** Database, Server, Kite Session, OI Data Feed, Trade Engine and Nightly Jobs. */
+/** The jobs to list under Scheduled Jobs: all of them when opened, else only those that warn or fail. */
+export const visibleJobs = (jobs: NamedHealthCheck[], open: boolean): NamedHealthCheck[] =>
+  (open ? jobs : jobs.filter((job) => job.status !== HealthStatus.Pass));
+
+/** Scheduled Jobs: one row, the jobs that need a look under it, and every job, compactly, when opened. */
+export const ScheduledJobsRow: React.FC<{ check: HealthCheck & { children: NamedHealthCheck[] } }> = ({ check }) => {
+  const [open, setOpen] = useState(false);
+  const jobs = visibleJobs(check.children, open);
+  const toggle = (
+    <IconButton
+      icon={<ChevronDownIcon size={16} className={open ? 'hx-jobs__chevron hx-jobs__chevron--open' : 'hx-jobs__chevron'} />}
+      label={open ? 'Hide the jobs' : `Show all ${check.children.length} jobs`}
+      expanded={open}
+      onClick={() => setOpen(!open)}
+    />
+  );
+  return (
+    <>
+      <HealthCheckRow icon={<CalendarIcon size={18} />} name="Scheduled Jobs" check={check} action={toggle} />
+      {jobs.length > 0 && (
+        <ul className={open ? 'hx-jobs hx-jobs--all' : 'hx-jobs'} aria-label="Scheduled jobs">
+          {jobs.map((job) => (
+            <li key={job.name} className="hx-job" title={job.output}>
+              <i className={`hx-job__dot hx-job__dot--${CHECK_BADGES[job.status].tone.toLowerCase()}`} />
+              <span className="hx-job__name">{job.name}</span>
+              <span className="hx-job__output">{job.output}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+};
+
+/** Database, Server, Kite Session, OI Data Feed, Trade Engine and Scheduled Jobs. */
 const SERVICE_ROWS = 6;
 
 /** Diagnostics in outline while the first report loads: the status banner, the services and the usage stats. */
@@ -208,7 +245,7 @@ const Health: React.FC = () => {
           </div>
 
           <HealthCheckRow icon={<AutomationIcon size={18} />} name="Trade Engine" check={health.checks.tradeEngine} />
-          <HealthCheckRow icon={<CalendarIcon size={18} />} name="Nightly Jobs" check={health.checks.nightlyJobs} />
+          <ScheduledJobsRow check={health.checks.scheduledJobs} />
         </div>
 
         <div className="hx-metrics">

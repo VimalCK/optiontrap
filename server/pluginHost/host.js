@@ -22,14 +22,17 @@
 import { tryHoldNamedAdvisoryLock } from '../db.js';
 import { engineLogger } from '../engineLog.js';
 import { createMarket } from './market.js';
-import { PluginState } from '../../shared/appEnums.js';
+import { HealthStatus, PluginState } from '../../shared/appEnums.js';
 
 const LOCK_RETRY_MS = 10_000;
 
 /**
  * @typedef {{ market: import('./market.js').PluginMarket, services: Record<string, any>, log: (event: string, details?: import('../engineLog.js').EngineLogDetails) => void }} PluginContext
- * @typedef {{ id: string, start: (ctx: PluginContext) => unknown, stop?: () => unknown, status?: () => Record<string, unknown>, health?: () => import('../serviceHealth.js').HealthCheck }} Plugin
+ * @typedef {import('../serviceHealth.js').NamedHealthCheck} NamedHealthCheck
+ * @typedef {{ id: string, label?: string, start: (ctx: PluginContext) => unknown, stop?: () => unknown, status?: () => Record<string, unknown>, health?: () => import('../serviceHealth.js').HealthCheck, report?: () => Promise<NamedHealthCheck[]> }} Plugin
+ *   label   the plug-in's name on Admin Services
  *   health  the plug-in's own check (pass / warn / fail) for Admin Services, which folds them without knowing any plug-in
+ *   report  the plug-in's own named checks, read when Admin Services asks (e.g. its latest runs from the database)
  * @typedef {{ kind: import('../../shared/appEnums.js').PluginKindId, plugins: Plugin[] }} PluginGroup
  * @typedef {{ plugin: Plugin, kind: import('../../shared/appEnums.js').PluginKindId, state: import('../../shared/appEnums.js').PluginStateId, error: string | null, dispose: (() => void) | null }} PluginRun
  * @typedef {{ release: () => Promise<void> }} HeldLock
@@ -167,6 +170,29 @@ export function createPluginHost({
       await stopPlugins();
       await lock?.release();
       lock = null;
+    },
+
+    /**
+     * Each plug-in's own named checks for Admin Services: its report, or else its state here (running, failed to
+     * start, a handler that failed, or not running on this server).
+     * @returns {Promise<{ running: boolean, checks: NamedHealthCheck[] }>}
+     */
+    async reports() {
+      const checks = await Promise.all([...runs.values()].map(async ({ plugin, state, error }) => {
+        const name = plugin.label ?? plugin.id;
+        if (state === PluginState.Failed) return [{ name, status: HealthStatus.Fail, output: `Could not start · ${error}`, time: null }];
+        if (plugin.report) {
+          try {
+            return await plugin.report();
+          } catch (err) {
+            return [{ name, status: HealthStatus.Fail, output: `Couldn't read its status · ${/** @type {Error} */ (err).message}`, time: null }];
+          }
+        }
+        if (error !== null) return [{ name, status: HealthStatus.Warn, output: `Failed · ${error}`, time: null }];
+        if (state === PluginState.Running) return [{ name, status: HealthStatus.Pass, output: 'Running on this server', time: null }];
+        return [{ name, status: HealthStatus.Warn, output: 'Not running on this server', time: null }];
+      }));
+      return { running, checks: /** @type {NamedHealthCheck[]} */ (checks.flat()) };
     },
 
     /** Whether this server runs the host, and each plug-in's state, for Admin Services. */

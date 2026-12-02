@@ -67,13 +67,18 @@ export interface HealthCheck {
   time: string | null;
 }
 
+/** One scheduled job's own check, shown under Scheduled Jobs. */
+export interface NamedHealthCheck extends HealthCheck {
+  name: string;
+}
+
 export interface HealthReport {
   db: { connected: boolean };
   kite: { connected: boolean; userId: string | null; userName: string | null; loginTime: string | null };
   lastOiUpdate: number | null;
   usage: { activeSessions: number; totalUsers: number };
   feedback: { total: number; open: number };
-  checks: { tradeEngine: HealthCheck; nightlyJobs: HealthCheck };
+  checks: { tradeEngine: HealthCheck; scheduledJobs: HealthCheck & { children: NamedHealthCheck[] } };
   server: { uptimeSeconds: number; mode: string };
   timestamp: number;
 }

@@ -24,6 +24,7 @@ import {
 } from './db.js';
 import { addDays, marketClock } from '../shared/marketTime.js';
 import { JobRunStatus } from '../shared/appEnums.js';
+import { jobRunCheck } from './serviceHealth.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const NIGHTLY_JOBS_DIR = path.join(__dirname, 'jobs', 'nightly');
@@ -120,8 +121,20 @@ export async function nightlyJobsStatus(now = new Date()) {
   };
 }
 
+/** A job file's name as a label: '010_purge_old_oi_history.sql' → 'Purge old OI history'. */
+export function nightlyJobLabel(/** @type {string} */ file) {
+  const words = file.replace(/^\d+_/, '').replace(/\.[a-z]+$/, '').split('_').map((word) => (word === 'oi' ? 'OI' : word)).join(' ');
+  return words.charAt(0).toUpperCase() + words.slice(1);
+}
+
 export const nightlyJobsJob = {
   id: NIGHTLY_JOBS_ID,
+  label: 'Nightly jobs',
+  /** Each job file's run for the latest due date, for Admin Services. */
+  async report() {
+    const { date, jobs } = await nightlyJobsStatus();
+    return jobs.map((job) => jobRunCheck(nightlyJobLabel(job.file), { date, status: job.status, error: job.error }));
+  },
   /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.daily(NIGHTLY_JOBS_MINUTES, CHECK_INTERVAL_MS, () => runNightlyJobs(marketClock().date));

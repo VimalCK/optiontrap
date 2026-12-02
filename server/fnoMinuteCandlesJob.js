@@ -15,7 +15,7 @@ import { getAlwaysSnapshotSymbols, getFnoMinuteDays, getFnoMinuteOptions, getUnd
 import { MARKET_CLOSE_MINUTES, addDays, isTradingDay, marketClock } from '../shared/marketTime.js';
 import { FnoMinuteDayStatus } from '../shared/appEnums.js';
 import { SnapshotContractType } from '../shared/analysisEnums.js';
-import { createDailyKiteJob } from './dailyKiteJob.js';
+import { createDailyKiteJob, latestRunReport } from './dailyKiteJob.js';
 import { findWorkingAdminSession } from './oiHistoryJob.js';
 import { fetchMinuteCandles } from './kiteCandles.js';
 
@@ -192,6 +192,9 @@ const runForToday = createDailyKiteJob({
 
 export const fnoMinuteCandlesJob = {
   id: FNO_MINUTE_CANDLES_JOB,
+  label: '1-minute snapshots',
+  /** This job's latest run, for Admin Services. */
+  report: () => latestRunReport(FNO_MINUTE_CANDLES_JOB, '1-minute snapshots'),
   /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
     ctx.market.daily(RUN_FROM_MINUTES, CHECK_INTERVAL_MS, () => runForToday(marketClock().date));
