@@ -8,13 +8,14 @@ import { signalOutcomesJob } from './signalOutcomesJob.js';
 import { instrumentSyncJob } from './instrumentSyncJob.js';
 import { oiSnapshotJob } from './oiSnapshotJob.js';
 import { oiHistoryJob } from './oiHistoryJob.js';
+import { fnoMinuteCandlesJob } from './fnoMinuteCandlesJob.js';
 import { stockSetupJob } from './stockSetupJob.js';
 import { nightlyJobsJob } from './nightlyJobs.js';
 import { PluginKind } from '../shared/appEnums.js';
 
 const JOBS_LOCK = 'scheduled-jobs';
 
-const JOBS = [signalOutcomesJob, instrumentSyncJob, oiSnapshotJob, oiHistoryJob, stockSetupJob, nightlyJobsJob];
+const JOBS = [signalOutcomesJob, instrumentSyncJob, oiSnapshotJob, oiHistoryJob, fnoMinuteCandlesJob, stockSetupJob, nightlyJobsJob];
 
 const jobLogger = (/** @type {string} */ name) => (/** @type {string} */ event, /** @type {Record<string, unknown>} */ details = {}) => {
   const detail = Object.entries(details).map(([key, value]) => `${key}=${value}`).join(' ');

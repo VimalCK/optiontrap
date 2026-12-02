@@ -136,6 +136,7 @@ export {
   getTodayOiSnapshotTokens,
   saveOiSnapshot,
 } from './db/oiSnapshots.js';
+export { getFnoMinuteDays, getFnoMinuteOptions, saveFnoMinuteDay } from './db/fnoMinuteCandles.js';
 export {
   createOiHistoryTable,
   deleteOiHistoryByExpiryMonth,

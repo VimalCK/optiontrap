@@ -186,6 +186,14 @@ export const FetchEvent = Object.freeze({ Step: 'Step', Progress: 'Progress', Do
 
 /** @typedef {typeof FetchEvent[keyof typeof FetchEvent]} FetchEventId */
 
+/**
+ * What the minute-candle job (server/fnoMinuteCandlesJob.js) found for an underlying's day: candles fetched, no session
+ * (a holiday), or gone from Kite (its contracts have expired), which also ends the walk back to older days.
+ */
+export const FnoMinuteDayStatus = Object.freeze({ Fetched: 'Fetched', NoSession: 'NoSession', Expired: 'Expired' });
+
+/** @typedef {typeof FnoMinuteDayStatus[keyof typeof FnoMinuteDayStatus]} FnoMinuteDayStatusId */
+
 /** A table an admin can download as a spreadsheet (Admin → Data). */
 export const ExportTable = Object.freeze({
   OiSnapshots: 'OiSnapshots',
