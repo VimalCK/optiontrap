@@ -161,4 +161,17 @@ describe('the schedule', () => {
     fnoMinuteCandlesJob.start(/** @type {any} */ ({ market: { daily } }));
     expect(daily).toHaveBeenCalledWith(17 * 60, 5 * 60 * 1000, expect.any(Function));
   });
+
+  it('never runs where SAVE_FNO_MINUTE_CANDLES is off (production by default), and says so on Diagnostics', async () => {
+    vi.resetModules();
+    vi.doMock('./serverConfig.js', () => ({ SAVE_FNO_MINUTE_CANDLES: false }));
+    const { fnoMinuteCandlesJob: offJob } = await import('./fnoMinuteCandlesJob.js');
+    const daily = vi.fn();
+
+    offJob.start(/** @type {any} */ ({ market: { daily } }));
+
+    expect(daily).not.toHaveBeenCalled();
+    expect(await offJob.report()).toEqual([{ name: '1-minute snapshots', status: 'Pass', output: 'Off on this server', time: null }]);
+    vi.doUnmock('./serverConfig.js');
+  });
 });

@@ -7,19 +7,23 @@
  * are gone too. Runs once per IST date; it checks every few minutes from 17:00, so a server started later in the evening
  * still runs it.
  *
+ * Off in production by default (SAVE_FNO_MINUTE_CANDLES, serverConfig.js): the table outgrows its disk.
+ *
  * Kite can answer today with no candles for a while after the close, while it processes the day. So today is saved only
  * once its closing minute is in, and is never judged a holiday or gone: until then the run saves the older days and
  * ends as failed, so the next check tries today again.
  */
 import { getAlwaysSnapshotSymbols, getFnoMinuteDays, getFnoMinuteOptions, getUnderlying, saveFnoMinuteDay } from './db.js';
 import { MARKET_CLOSE_MINUTES, addDays, isTradingDay, marketClock } from '../shared/marketTime.js';
-import { FnoMinuteDayStatus } from '../shared/appEnums.js';
+import { FnoMinuteDayStatus, HealthStatus } from '../shared/appEnums.js';
 import { SnapshotContractType } from '../shared/analysisEnums.js';
 import { createDailyKiteJob, latestRunReport } from './dailyKiteJob.js';
 import { findWorkingAdminSession } from './oiHistoryJob.js';
 import { fetchMinuteCandles } from './kiteCandles.js';
+import { SAVE_FNO_MINUTE_CANDLES } from './serverConfig.js';
 
 const FNO_MINUTE_CANDLES_JOB = 'fno-minute-candles';
+const FNO_MINUTE_CANDLES_LABEL = '1-minute snapshots';
 /** 17:00 IST, in minutes after midnight: well after Kite has the day's candles. */
 const RUN_FROM_MINUTES = 17 * 60;
 const CHECK_INTERVAL_MS = 5 * 60 * 1000;
@@ -192,11 +196,14 @@ const runForToday = createDailyKiteJob({
 
 export const fnoMinuteCandlesJob = {
   id: FNO_MINUTE_CANDLES_JOB,
-  label: '1-minute snapshots',
-  /** This job's latest run, for Admin Services. */
-  report: () => latestRunReport(FNO_MINUTE_CANDLES_JOB, '1-minute snapshots'),
+  label: FNO_MINUTE_CANDLES_LABEL,
+  /** This job's latest run, or that it is off here, for Admin Services. */
+  report: () => (SAVE_FNO_MINUTE_CANDLES
+    ? latestRunReport(FNO_MINUTE_CANDLES_JOB, FNO_MINUTE_CANDLES_LABEL)
+    : Promise.resolve([{ name: FNO_MINUTE_CANDLES_LABEL, status: HealthStatus.Pass, output: 'Off on this server', time: null }])),
   /** @param {import('./pluginHost/host.js').PluginContext} ctx */
   start(ctx) {
+    if (!SAVE_FNO_MINUTE_CANDLES) return;
     ctx.market.daily(RUN_FROM_MINUTES, CHECK_INTERVAL_MS, () => runForToday(marketClock().date));
   },
 };
