@@ -1,9 +1,9 @@
 /**
  * Intraday OI Snapshots Service
- * The server takes the snapshots (every 10 minutes in market hours, shared
- * across all users); the browser only reads them.
+ * The server takes the snapshots (every minute in market hours, shared across
+ * all users); the browser only reads them.
  */
-import { apiClient } from './apiClient';
+import { ApiError, apiClient } from './apiClient';
 
 import type { OiSnapshot } from '../../shared/optionAnalysis/velocityPattern.js';
 
@@ -49,39 +49,51 @@ export async function getLatestSnapshotTimestamp(signal?: AbortSignal): Promise<
   return latest?.timestamp ?? null;
 }
 
+/** One minute's snapshot by its start time (epoch ms), or null when the server has none for it. */
+export async function getSnapshotAt(timestamp: number, signal?: AbortSignal): Promise<OiSnapshot | null> {
+  try {
+    return await apiClient.get<OiSnapshot>(`/api/oi-snapshots/${timestamp}`, { signal });
+  } catch (err) {
+    if (err instanceof ApiError && err.status === 404) return null;
+    throw err;
+  }
+}
+
+export interface OiPoint {
+  timestamp: number;
+  timeLabel: string;
+  oi: number;
+}
+
+/** One option's OI through today, a point every OI_STEP_MINUTES. */
+export async function getTodayOiSeries(instrumentToken: number, signal?: AbortSignal): Promise<OiPoint[]> {
+  return apiClient.get<OiPoint[]>(`/api/oi-series/${instrumentToken}`, { signal });
+}
+
+/** An option's OI points as snapshots holding just its OI, the shape the OI pattern reads. */
+export const seriesSnapshots = (instrumentToken: number, points: OiPoint[]): OiSnapshot[] =>
+  points.map((point) => ({ timestamp: point.timestamp, timeLabel: point.timeLabel, data: { [instrumentToken]: point.oi } }));
+
+/** An OI change of this many % in the window is a fast move: the chart shows its arrow. */
+const FAST_OI_CHANGE_PCT = 5;
+
+/** Each option's live OI against its OI in `baseline` (the snapshot OI_STEP_MINUTES back); none without one. */
 export function calculateVelocity(
   currentOiData: Map<number, number>,
-  snapshots: OiSnapshot[],
-  threshold = 5,
+  baseline: OiSnapshot | null,
+  now = Date.now(),
 ): Map<number, OiVelocity> {
   const velocityMap = new Map<number, OiVelocity>();
-  if (snapshots.length === 0) return velocityMap;
+  if (!baseline) return velocityMap;
 
-  const lastSnapshot = snapshots[snapshots.length - 1];
-  const now = Date.now();
-  const intervalMinutes = Math.round((now - lastSnapshot.timestamp) / 60000);
-
-  if (intervalMinutes < 5) {
-    if (snapshots.length < 2) return velocityMap;
-    const prevSnapshot = snapshots[snapshots.length - 2];
-    const interval = Math.round((lastSnapshot.timestamp - prevSnapshot.timestamp) / 60000);
-    currentOiData.forEach((currentOi, token) => {
-      const prevOi = Number(prevSnapshot.data[String(token)] || 0);
-      if (!prevOi) return;
-      const change = currentOi - prevOi;
-      const changePct = (change / prevOi) * 100;
-      velocityMap.set(token, { token, currentOi, prevOi, change, changePct, intervalMinutes: interval, isHigh: Math.abs(changePct) >= threshold });
-    });
-  } else {
-    currentOiData.forEach((currentOi, token) => {
-      const prevOi = Number(lastSnapshot.data[String(token)] || 0);
-      if (!prevOi) return;
-      const change = currentOi - prevOi;
-      const changePct = (change / prevOi) * 100;
-      velocityMap.set(token, { token, currentOi, prevOi, change, changePct, intervalMinutes, isHigh: Math.abs(changePct) >= threshold });
-    });
-  }
-
+  const intervalMinutes = Math.round((now - baseline.timestamp) / 60000);
+  currentOiData.forEach((currentOi, token) => {
+    const prevOi = Number(baseline.data[String(token)] || 0);
+    if (!prevOi) return;
+    const change = currentOi - prevOi;
+    const changePct = (change / prevOi) * 100;
+    velocityMap.set(token, { token, currentOi, prevOi, change, changePct, intervalMinutes, isHigh: Math.abs(changePct) >= FAST_OI_CHANGE_PCT });
+  });
   return velocityMap;
 }
 

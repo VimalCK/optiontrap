@@ -370,7 +370,11 @@ instrument tokens in conditions, lookups, keys, defaults, maps, URLs, SQL filter
   rule is on: a buy that many ₹ below the LTP, a sell that many above. The trade stays validated while it waits; the order service tells
   listeners (`onSettled`) when it fills (executed) or is cancelled (rejected). Waiting auto orders count in the
   Max open positions and One position per instrument rules.
-- OI snapshots are taken every 10 minutes in market hours by `oiSnapshotJob.js`. OI history is fetched after close.
+- OI snapshots are taken every minute in market hours by `oiSnapshotJob.js`, one shared row per minute. The OI chart's
+  arrows and signal strip compare live OI and prices with the row 5 minutes back (`GET /api/oi-snapshots/:timestamp`);
+  when those rows lack a symbol (the admin logged in late, a stock just opened) the job fills just those 5 minutes from
+  Kite's 1-minute candles. The tooltip's OI pattern line has a point every 5 minutes (`GET /api/oi-series/:instrumentToken`).
+  The Strategy card and its strategy still read only the rows on a 10-minute mark (`db/oiSnapshots.js`). OI history is fetched after close.
   Nightly jobs and the instrument sync run at 08:30 IST.
 - Automation: `shared/automation.js` defines trade kinds, sides, horizons (positional later),
   execution modes (live later) and the lifecycle selected → validated → executed → closed (`canMoveTo`: no skipping

@@ -79,7 +79,7 @@ function combineSignals(ceSignal: OiSignalId, peSignal: OiSignalId): StanceConfi
 }
 
 /**
- * Classify a single instrument's OI+Price change vs the last snapshot.
+ * Classify a single instrument's OI+Price change vs the baseline snapshot.
  * Returns OiSignal.Neutral if below thresholds.
  */
 function classifyInstrument(
@@ -132,8 +132,8 @@ function computeVolumeConfidence(
 }
 
 /**
- * Compute combined CE+PE signal for each strike in the visible chain.
- * Uses the most recent snapshot with price data as baseline.
+ * Compute combined CE+PE signal for each strike in the visible chain, from each option's live OI and price against
+ * `baseline` (the snapshot OI_STEP_MINUTES back); none without one or without its prices.
  * Optionally incorporates volume data for confidence scoring.
  *
  * @returns Map keyed by strike number → StrikeSignal
@@ -142,22 +142,13 @@ export function computeStrikeSignals(
   chain: OptionChainRow[],
   currentOi: Map<number, number>,
   currentPrices: Map<number, number>,
-  snapshots: OiSnapshot[],
+  baseline: OiSnapshot | null,
   volumeData?: Map<number, number>,
   avgVolume?: number,
 ): Map<number, StrikeSignal> {
   const result = new Map<number, StrikeSignal>();
-
-  // Find the first snapshot of the day that has prices (stable baseline)
-  let refSnapshot: OiSnapshot | null = null;
-  for (let i = 0; i < snapshots.length; i++) {
-    if (snapshots[i].prices && Object.keys(snapshots[i].prices!).length > 0) {
-      refSnapshot = snapshots[i];
-      break;
-    }
-  }
-
-  if (!refSnapshot) return result;
+  const basePrices = baseline?.prices;
+  if (!baseline || !basePrices) return result;
 
   const volData = volumeData ?? new Map<number, number>();
   const avgVol = avgVolume ?? 0;
@@ -170,8 +161,8 @@ export function computeStrikeSignals(
     if (ceToken) {
       const curOi = currentOi.get(ceToken) || 0;
       const curPrice = currentPrices.get(ceToken) || 0;
-      const snapOi = Number(refSnapshot.data[String(ceToken)] || 0);
-      const snapPrice = Number(refSnapshot.prices![String(ceToken)] || 0);
+      const snapOi = Number(baseline.data[String(ceToken)] || 0);
+      const snapPrice = Number(basePrices[String(ceToken)] || 0);
       if (curOi > 0 && curPrice > 0) {
         ceSignal = classifyInstrument(ceToken, curOi, curPrice, snapOi, snapPrice);
       }
@@ -181,8 +172,8 @@ export function computeStrikeSignals(
     if (peToken) {
       const curOi = currentOi.get(peToken) || 0;
       const curPrice = currentPrices.get(peToken) || 0;
-      const snapOi = Number(refSnapshot.data[String(peToken)] || 0);
-      const snapPrice = Number(refSnapshot.prices![String(peToken)] || 0);
+      const snapOi = Number(baseline.data[String(peToken)] || 0);
+      const snapPrice = Number(basePrices[String(peToken)] || 0);
       if (curOi > 0 && curPrice > 0) {
         peSignal = classifyInstrument(peToken, curOi, curPrice, snapOi, snapPrice);
       }

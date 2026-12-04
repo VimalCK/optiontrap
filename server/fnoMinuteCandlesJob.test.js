@@ -17,6 +17,7 @@ vi.mock('./db.js', () => ({
   saveFnoMinuteDay: vi.fn(async (day) => { state.saved.push(day); }),
 }));
 vi.mock('./kiteCandles.js', () => ({
+  HISTORICAL_REQUEST_GAP_MS: 0,
   fetchMinuteCandles: vi.fn(async (_kite, token, date) => state.kite[`${token}|${date}`] ?? []),
 }));
 vi.mock('./oiHistoryJob.js', () => ({ findWorkingAdminSession: vi.fn() }));

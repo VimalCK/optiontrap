@@ -1,12 +1,13 @@
 import React from 'react';
 import type { OptionChainRow, OptionInstrument } from '@/services/optionChain';
-import { analyzeVelocityPattern, type OiSnapshot, type OiVelocity } from '@/services/oiSnapshots';
+import { analyzeVelocityPattern, seriesSnapshots, type OiVelocity } from '@/services/oiSnapshots';
 import { describeFlow, flowColor, type FlowReading } from '@/services/oiFlow';
 import { OptionType, Side, type OptionTypeId } from '../../../shared/tradeEnums.js';
 import { Confidence, MoveDirection, OiFlow, oiFlowLabel, velocityTrendLabel, type ConfidenceId } from '../../../shared/analysisEnums.js';
 import type { QuickTrade } from './ChainTable';
 import type { StrikeSignals } from './OiChart';
 import type { OiBar } from './chainMetrics';
+import { useOiSeries } from './useChainData';
 
 const VOLUME_CONFIDENCE_LABELS: Record<ConfidenceId, string> = {
   [Confidence.High]: 'Confirmed',
@@ -21,17 +22,17 @@ const sparklinePoints = (series: number[]) =>
 
 const sparklineColor = (direction: string) => (direction === MoveDirection.Up ? 'var(--profit-light)' : direction === MoveDirection.Down ? 'var(--loss-light)' : 'var(--slate)');
 
-/** One side of the tooltip: OI and its change, IV flow, OI velocity and today's OI pattern as a sparkline. */
+/** One side of the tooltip: OI and its change, IV flow, OI velocity and today's OI pattern (every 5 minutes) as a sparkline. */
 const TooltipSide: React.FC<{
   optionType: OptionTypeId;
   option: OptionInstrument | null;
   bar: OiBar;
   velocity: OiVelocity | undefined;
-  snapshots: OiSnapshot[];
   flowByToken: Map<number, FlowReading>;
-}> = ({ optionType, option, bar, velocity, snapshots, flowByToken }) => {
+}> = ({ optionType, option, bar, velocity, flowByToken }) => {
   const flow = option ? flowByToken.get(option.instrumentToken) : undefined;
-  const pattern = option && velocity ? analyzeVelocityPattern(option.instrumentToken, velocity.currentOi, snapshots) : null;
+  const series = useOiSeries(option?.instrumentToken ?? null);
+  const pattern = option && velocity ? analyzeVelocityPattern(option.instrumentToken, velocity.currentOi, seriesSnapshots(option.instrumentToken, series)) : null;
   const changePct = bar.prevOi > 0 ? ((bar.oi - bar.prevOi) / bar.prevOi) * 100 : null;
   return (
     <div className={`oc-tip__side oc-tip__side--${optionType.toLowerCase()}`}>
@@ -85,13 +86,12 @@ const StrikeTooltip: React.FC<{
   peVelocity: OiVelocity | undefined;
   bottomPx: number;
   livePrices: Map<number, number>;
-  snapshots: OiSnapshot[];
   flowByToken: Map<number, FlowReading>;
   signal: ReturnType<StrikeSignals['get']>;
   onQuickTrade?: QuickTrade;
   /** After a Sell is placed, so the tooltip can close. */
   onTraded: () => void;
-}> = ({ row, isAtm, ce, pe, ceVelocity, peVelocity, bottomPx, livePrices, snapshots, flowByToken, signal, onQuickTrade, onTraded }) => {
+}> = ({ row, isAtm, ce, pe, ceVelocity, peVelocity, bottomPx, livePrices, flowByToken, signal, onQuickTrade, onTraded }) => {
   const sellButton = (instrument: OptionInstrument | null, optionType: OptionTypeId) => {
     const ltp = instrument ? (livePrices.get(instrument.instrumentToken) ?? null) : null;
     return (
@@ -115,8 +115,8 @@ const StrikeTooltip: React.FC<{
         <span className="oc-tip__strike">{row.strike}{isAtm && <span className="oc-tip__atm">ATM</span>}</span>
         <span className="oc-tip__pcr">PCR <strong>{ce.oi > 0 ? (pe.oi / ce.oi).toFixed(2) : '-'}</strong></span>
       </div>
-      <TooltipSide optionType={OptionType.CE} option={row.ce} bar={ce} velocity={ceVelocity} snapshots={snapshots} flowByToken={flowByToken} />
-      <TooltipSide optionType={OptionType.PE} option={row.pe} bar={pe} velocity={peVelocity} snapshots={snapshots} flowByToken={flowByToken} />
+      <TooltipSide optionType={OptionType.CE} option={row.ce} bar={ce} velocity={ceVelocity} flowByToken={flowByToken} />
+      <TooltipSide optionType={OptionType.PE} option={row.pe} bar={pe} velocity={peVelocity} flowByToken={flowByToken} />
       {signal && (
         <div className="oc-tip__signal">
           <div className="oc-tip__row">

@@ -132,6 +132,9 @@ export { findLongTextCell, getExportColumns, getExportPage } from './db/tableExp
 export {
   getLatestOiSnapshotTimestamp,
   getNewestOiSnapshotTimestamp,
+  getOiSnapshotAt,
+  getOiSnapshotTokensBetween,
+  getTodayOiSeries,
   getTodayOiSnapshots,
   getTodayOiSnapshotTokens,
   saveOiSnapshot,

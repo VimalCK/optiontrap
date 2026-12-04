@@ -10,7 +10,7 @@ import '@/styles/sellstrategy.css';
 import { Side, type TradingModeId } from '../../../shared/tradeEnums.js';
 import { StrategyMode, type StrategyModeId } from '../../../shared/appEnums.js';
 import type { ToastColorId } from '@/utils/uiEnums';
-import { effectiveMarketData, type StrategySetup } from './strategySetups';
+import type { StrategySetup } from './strategySetups';
 import { useStrategyTrade } from './useStrategyTrade';
 import StrategySummaryBar from './StrategySummaryBar';
 import StrategyModeToggle from './StrategyModeToggle';
@@ -77,36 +77,30 @@ const SellStrategy: React.FC<SellStrategyProps> = ({
 }) => {
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
 
-  // Build effective data (snapshot fallback for market closed)
-  const { effectiveOi, effectivePrices, effectiveSpot } = useMemo(
-    () => effectiveMarketData(oiData, livePrices, spotPrice, snapshots),
-    [oiData, livePrices, spotPrice, snapshots],
-  );
-
   // Summary metrics — always visible regardless of mode
-  const maxPain = useMemo(() => calculateMaxPain(chain, effectiveOi), [chain, effectiveOi]);
-  const pcr = useMemo(() => calculatePCR(chain, effectiveOi), [chain, effectiveOi]);
-  const expectedMove = useMemo(() => calculateExpectedMove(chain, atmStrike ?? 0, effectivePrices), [chain, atmStrike, effectivePrices]);
+  const maxPain = useMemo(() => calculateMaxPain(chain, oiData), [chain, oiData]);
+  const pcr = useMemo(() => calculatePCR(chain, oiData), [chain, oiData]);
+  const expectedMove = useMemo(() => calculateExpectedMove(chain, atmStrike ?? 0, livePrices), [chain, atmStrike, livePrices]);
 
   const sellRecs = useMemo(
-    () => computeSellRecommendations(chain, effectiveOi, effectivePrices, prevDayOi, closePrices, snapshots, effectiveSpot, { now: new Date(), expiry }, atmStrike, volumeData, avgVolume),
-    [chain, effectiveOi, effectivePrices, prevDayOi, closePrices, snapshots, effectiveSpot, expiry, atmStrike, volumeData, avgVolume],
+    () => computeSellRecommendations(chain, oiData, livePrices, prevDayOi, closePrices, snapshots, spotPrice, { now: new Date(), expiry }, atmStrike, volumeData, avgVolume),
+    [chain, oiData, livePrices, prevDayOi, closePrices, snapshots, spotPrice, expiry, atmStrike, volumeData, avgVolume],
   );
 
   const buyRecs = useMemo(
-    () => computeBuyRecommendations(chain, effectiveOi, effectivePrices, prevDayOi, closePrices, snapshots, effectiveSpot, { now: new Date(), expiry }, atmStrike, volumeData, avgVolume),
-    [chain, effectiveOi, effectivePrices, prevDayOi, closePrices, snapshots, effectiveSpot, expiry, atmStrike, volumeData, avgVolume],
+    () => computeBuyRecommendations(chain, oiData, livePrices, prevDayOi, closePrices, snapshots, spotPrice, { now: new Date(), expiry }, atmStrike, volumeData, avgVolume),
+    [chain, oiData, livePrices, prevDayOi, closePrices, snapshots, spotPrice, expiry, atmStrike, volumeData, avgVolume],
   );
 
   const overview = useMemo(
-    () => setupOverview(chain, effectiveOi, effectivePrices, snapshots, effectiveSpot, { now: new Date(), expiry }, atmStrike),
-    [chain, effectiveOi, effectivePrices, snapshots, effectiveSpot, expiry, atmStrike],
+    () => setupOverview(chain, oiData, livePrices, snapshots, spotPrice, { now: new Date(), expiry }, atmStrike),
+    [chain, oiData, livePrices, snapshots, spotPrice, expiry, atmStrike],
   );
 
   const ranked = useMemo<StrategySetup[]>(() => rankSetups<StrategySetup>(sellRecs, buyRecs), [sellRecs, buyRecs]);
   const autoPick = nearestExpiry ? autoPickOf(ranked) : null;
 
-  const handleTrade = useStrategyTrade({ chain, effectivePrices, orderMode, expiry, onToast });
+  const handleTrade = useStrategyTrade({ chain, livePrices, orderMode, expiry, onToast });
 
   const handleModeChange = useCallback((newMode: StrategyModeId) => {
     onModeChange(newMode);
@@ -121,7 +115,7 @@ const SellStrategy: React.FC<SellStrategyProps> = ({
   const others = recommendations.filter((rec) => rec !== featured);
 
   const summaryBar = (
-    <StrategySummaryBar maxPain={maxPain} pcr={pcr} spot={effectiveSpot} expectedMove={expectedMove} day={overview.day} />
+    <StrategySummaryBar maxPain={maxPain} pcr={pcr} spot={spotPrice} expectedMove={expectedMove} day={overview.day} />
   );
   const toggle = (
     <div className="sell-strategy__tabs">
@@ -139,7 +133,7 @@ const SellStrategy: React.FC<SellStrategyProps> = ({
       <RecommendationRow
         key={key}
         rec={rec}
-        spot={effectiveSpot}
+        spot={spotPrice}
         orderMode={orderMode}
         expiry={expiry}
         featured={isFeatured}
@@ -153,11 +147,11 @@ const SellStrategy: React.FC<SellStrategyProps> = ({
   const trapAnalyzer = (
     <TrapAnalyzer
       chain={chain}
-      oiData={effectiveOi}
+      oiData={oiData}
       prevDayOi={prevDayOi}
       closePrices={closePrices}
-      livePrices={effectivePrices}
-      spotPrice={effectiveSpot}
+      livePrices={livePrices}
+      spotPrice={spotPrice}
       atmStrike={atmStrike ?? 0}
       daysToExpiry={daysToExpiry}
       maxPain={maxPain}

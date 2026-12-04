@@ -9,7 +9,7 @@ import { STRADDLE_SETUPS, STRANGLE_SETUPS, allReasons, type StrategySetup } from
 
 interface StrategyTradeOptions {
   chain: OptionChainRow[];
-  effectivePrices: Map<number, number>;
+  livePrices: Map<number, number>;
   orderMode: TradingModeId;
   expiry: string;
   onToast: (text: string, color: ToastColorId) => void;
@@ -39,7 +39,7 @@ const placeLeg = (instrument: OptionInstrument, strike: number, optionType: Opti
   });
 
 /** Places a recommendation as intraday paper market orders, one per leg, and toasts the result. */
-export function useStrategyTrade({ chain, effectivePrices, orderMode, expiry, onToast }: StrategyTradeOptions) {
+export function useStrategyTrade({ chain, livePrices, orderMode, expiry, onToast }: StrategyTradeOptions) {
   /**
    * The toast for a two-leg trade: `filledTitle` when both legs filled at once,
    * otherwise what happened to each leg (e.g. orders waiting for the open).
@@ -75,8 +75,8 @@ export function useStrategyTrade({ chain, effectivePrices, orderMode, expiry, on
       } else if (STRADDLE_SETUPS.includes(type)) {
         const row = chain.find((r) => r.strike === rec.strikes[0]);
         if (!row?.ce || !row?.pe) return;
-        const ceLtp = effectivePrices.get(row.ce.instrumentToken) ?? 0;
-        const peLtp = effectivePrices.get(row.pe.instrumentToken) ?? 0;
+        const ceLtp = livePrices.get(row.ce.instrumentToken) ?? 0;
+        const peLtp = livePrices.get(row.pe.instrumentToken) ?? 0;
         const ceLeg = await placeLeg(row.ce, rec.strikes[0], OptionType.CE, order);
         const peLeg = await placeLeg(row.pe, rec.strikes[0], OptionType.PE, order);
         showLegs(`${verb} Straddle ${rec.strikes[0]} CE@${ceLtp.toFixed(0)} PE@${peLtp.toFixed(0)}`, [
@@ -87,8 +87,8 @@ export function useStrategyTrade({ chain, effectivePrices, orderMode, expiry, on
         const ceRow = chain.find((r) => r.strike === rec.strikes[0]);
         const peRow = chain.find((r) => r.strike === rec.strikes[1]);
         if (!ceRow?.ce || !peRow?.pe) return;
-        const ceLtp = effectivePrices.get(ceRow.ce.instrumentToken) ?? 0;
-        const peLtp = effectivePrices.get(peRow.pe.instrumentToken) ?? 0;
+        const ceLtp = livePrices.get(ceRow.ce.instrumentToken) ?? 0;
+        const peLtp = livePrices.get(peRow.pe.instrumentToken) ?? 0;
         const ceLeg = await placeLeg(ceRow.ce, rec.strikes[0], OptionType.CE, order);
         const peLeg = await placeLeg(peRow.pe, rec.strikes[1], OptionType.PE, order);
         showLegs(`${verb} Strangle ${rec.strikes[0]}CE@${ceLtp.toFixed(0)} ${rec.strikes[1]}PE@${peLtp.toFixed(0)}`, [
@@ -99,5 +99,5 @@ export function useStrategyTrade({ chain, effectivePrices, orderMode, expiry, on
     } catch (err) {
       onToast(tradeErrorMessage(err), ToastColor.Red);
     }
-  }, [chain, effectivePrices, orderMode, expiry, onToast, showLegs]);
+  }, [chain, livePrices, orderMode, expiry, onToast, showLegs]);
 }

@@ -1,9 +1,15 @@
 /**
- * OI pattern of one option across the intraday OI snapshots (taken every 10
- * minutes in market hours). Shared by the Option Analyzer and the setups strategy.
+ * OI pattern of one option across the intraday OI snapshots. Shared by the Option Analyzer and the setups strategy.
  */
 import { marketTimeLabel } from '../marketTime.js';
 import { MoveDirection, VelocityTrend } from '../analysisEnums.js';
+
+/**
+ * The OI chart's time step: its arrows and signal strip compare live OI and prices with the snapshot this many minutes
+ * back, and the tooltip's OI pattern line has a point every this many minutes. The snapshot job fills that far back from
+ * Kite's candles when it starts late or a stock is newly watched.
+ */
+export const OI_STEP_MINUTES = 5;
 
 /**
  * @typedef {object} OiSnapshot

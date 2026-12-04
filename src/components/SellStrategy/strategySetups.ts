@@ -1,5 +1,4 @@
 import { BUY_SCORE_MAX, SELL_SCORE_MAX, SINGLE_OPTION_SETUPS, setupSide, type BuyRecommendation, type SellRecommendation } from '@/services/sellStrategy';
-import type { OiSnapshot } from '@/services/oiSnapshots';
 import { OptionType, Side } from '../../../shared/tradeEnums.js';
 import { OptionSetup, type OptionSetupId } from '../../../shared/analysisEnums.js';
 
@@ -80,23 +79,4 @@ export function breakevenLabel(setup: StrategySetup, spot: number): string {
   }
   const [callStrike, putStrike = callStrike] = setup.strikes;
   return `BE ${points(putStrike - setup.premium)} – ${points(callStrike + setup.premium)}`;
-}
-
-/** The live OI, prices and spot, or the latest snapshot's while the market is closed (no live OI). */
-export function effectiveMarketData(oiData: Map<number, number>, livePrices: Map<number, number>, spotPrice: number, snapshots: OiSnapshot[]) {
-  let oi = oiData;
-  let prices = livePrices;
-  let spot = spotPrice;
-
-  if (oiData.size === 0 && snapshots.length > 0) {
-    const latest = snapshots[snapshots.length - 1];
-    oi = new Map(Object.entries(latest.data).map(([k, v]) => [Number(k), v]));
-    if (latest.prices) {
-      prices = new Map(Object.entries(latest.prices).map(([k, v]) => [Number(k), v]));
-    }
-    if (spot === 0 && latest.spot) {
-      spot = latest.spot;
-    }
-  }
-  return { effectiveOi: oi, effectivePrices: prices, effectiveSpot: spot };
 }

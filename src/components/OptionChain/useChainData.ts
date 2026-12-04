@@ -5,14 +5,17 @@ import type { OptionChainRow } from '@/services/optionChain';
 import type { Underlying } from '@/services/underlyings';
 import type { Tick } from '@/services/kiteTicker';
 import { tickerSubscribe, tickerUpdateTokens } from '@/services/tickerSingleton';
-import { getLatestSnapshotTimestamp, getTodaySnapshots, watchSnapshotSymbol, withSpot, type OiSnapshot } from '@/services/oiSnapshots';
+import { OI_STEP_MINUTES, getLatestSnapshotTimestamp, getSnapshotAt, getTodayOiSeries, getTodaySnapshots, watchSnapshotSymbol, withSpot, type OiPoint, type OiSnapshot } from '@/services/oiSnapshots';
 import { isMarketLive } from '@/utils/marketStatus';
 import { atmStrikeOf, strikeWindow } from '../../../shared/optionAnalysis/chain.js';
-import { chainTokens, pricesFromQuotes, pricesFromSnapshot, quoteKeys, quoteStrikes, withTicks } from './chainMetrics';
+import { chainTokens, pricesFromQuotes, quoteKeys, quoteStrikes, withTicks } from './chainMetrics';
 
 const RECENT_OPTION_SYMBOLS_KEY = 'optiontrap_option_analyzer_recent_symbols';
 const MAX_RECENT_OPTION_SYMBOLS = 5;
 const SNAPSHOT_POLL_MS = 60 * 1000;
+const MINUTE_MS = 60 * 1000;
+/** Several checks a minute, so the arrows move to the next minute's snapshot early in it. */
+const VELOCITY_BASELINE_CHECK_MS = 10 * 1000;
 
 function loadRecentOptionSymbols(): string[] {
   try {
@@ -56,8 +59,7 @@ export function useSymbolChoice(symbolOptions: { value: string; label: string }[
 /**
  * The chain around its ATM (the strike nearest the spot, shared with the trade engine's Option Analyzer setups),
  * with the prices, OI, volumes and previous closes of its options and the spot: from live ticks while the market is
- * open (re-subscribing only when the token set changes), else from quotes around the ATM, falling back to the latest
- * server snapshot when the quotes fail. The spot's previous close is forgotten when `resetKey` changes (a new symbol).
+ * open (re-subscribing only when the token set changes), else from quotes around the ATM. The spot's previous close is forgotten when `resetKey` changes (a new symbol).
  */
 export function useLiveChain(input: {
   chain: OptionChainRow[];
@@ -135,18 +137,7 @@ export function useLiveChain(input: {
       if (isAbortError(err)) return;
       console.error('[Trades] Failed to fetch quotes:', err);
       quoteFetchedRef.current = ''; // so it can retry
-      getTodaySnapshots(signal).then((snaps) => {
-        if (snaps.length === 0) return;
-        const [latest] = withSpot(snaps.slice(-1), spotToken);
-        const fallback = pricesFromSnapshot(latest);
-        if (fallback.prices) setLivePrices(fallback.prices);
-        if (fallback.oi) setOiData(fallback.oi);
-        if (fallback.close) setClosePrices(fallback.close);
-        if (latest.spot) setSpotPrice(latest.spot);
-      }).catch(() => { /* cancelled */ });
     });
-    // spotToken is only the snapshot fallback's; a new spot changes spotQuoteKey, which restarts this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [chain, atmStrike, expiry, spotQuoteKey, signal]);
 
   return { atmStrike, visibleChain, livePrices, closePrices, oiData, volumeData, spotPrice, spotPrevClose };
@@ -217,4 +208,55 @@ export function useOiSnapshots(symbol: string, spotToken: number | null, signal:
   }, [loadSnapshots, signal]);
 
   return useMemo(() => withSpot(allSnapshots, spotToken), [allSnapshots, spotToken]);
+}
+
+/**
+ * The snapshot OI_STEP_MINUTES before the current minute, which the OI chart's arrows and signal strip compare live data with: fetched
+ * again each new minute while the market is live, null when there is none (outside market hours, or not taken yet).
+ */
+export function useOiLookbackSnapshot(signal: AbortSignal): OiSnapshot | null {
+  const [baseline, setBaseline] = useState<OiSnapshot | null>(null);
+
+  useEffect(() => {
+    let loadedFor: number | null = null;
+    const load = () => {
+      if (!isMarketLive()) {
+        loadedFor = null;
+        setBaseline(null);
+        return;
+      }
+      const at = Math.floor(Date.now() / MINUTE_MS) * MINUTE_MS - OI_STEP_MINUTES * MINUTE_MS;
+      if (at === loadedFor) return;
+      loadedFor = at;
+      getSnapshotAt(at, signal)
+        .then((snapshot) => { if (!signal.aborted) setBaseline(snapshot); })
+        .catch((err) => {
+          if (isAbortError(err)) return;
+          loadedFor = null; // try again at the next check
+          console.warn('[OI Snapshots] Could not load the snapshot 5 minutes back:', err);
+        });
+    };
+    load();
+    const id = setInterval(load, VELOCITY_BASELINE_CHECK_MS);
+    return () => clearInterval(id);
+  }, [signal]);
+
+  return baseline;
+}
+
+/** One option's OI through today (a point every OI_STEP_MINUTES), loaded when shown; empty until then or without one. */
+export function useOiSeries(instrumentToken: number | null): OiPoint[] {
+  const [series, setSeries] = useState<OiPoint[]>([]);
+
+  useEffect(() => {
+    setSeries([]);
+    if (instrumentToken === null) return;
+    const controller = new AbortController();
+    getTodayOiSeries(instrumentToken, controller.signal)
+      .then(setSeries)
+      .catch((err) => { if (!isAbortError(err)) console.warn('[OI Snapshots] Could not load the OI pattern:', err); });
+    return () => controller.abort();
+  }, [instrumentToken]);
+
+  return series;
 }

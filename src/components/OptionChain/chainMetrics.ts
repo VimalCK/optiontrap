@@ -1,6 +1,5 @@
 import type { OptionChainRow, OptionInstrument } from '@/services/optionChain';
 import type { QuoteData } from '@/services/kiteApi';
-import type { OiSnapshot } from '@/services/oiSnapshots';
 import type { Tick } from '@/services/kiteTicker';
 import { Exchange } from '../../../shared/tradeEnums.js';
 
@@ -81,15 +80,6 @@ export function pricesFromQuotes(strikes: OptionChainRow[], quotes: Map<string, 
   }
   return result;
 }
-
-const byToken = (values: Record<string, number>) => new Map(Object.entries(values).map(([k, v]) => [Number(k), v]));
-
-/** A server snapshot's prices, OI and closes by token (each only when the snapshot has it). */
-export const pricesFromSnapshot = (snapshot: OiSnapshot): Partial<ChainPrices> => ({
-  prices: snapshot.prices ? byToken(snapshot.prices) : undefined,
-  oi: snapshot.data ? byToken(snapshot.data) : undefined,
-  close: snapshot.close ? byToken(snapshot.close) : undefined,
-});
 
 /** The map with each tick's value (where `pick` gives one) set on its token; the same map when nothing changes. */
 export function withTicks(prev: Map<number, number>, ticks: Tick[], pick: (tick: Tick) => number | undefined): Map<number, number> {

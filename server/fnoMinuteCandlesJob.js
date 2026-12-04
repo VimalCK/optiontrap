@@ -19,7 +19,7 @@ import { FnoMinuteDayStatus, HealthStatus } from '../shared/appEnums.js';
 import { SnapshotContractType } from '../shared/analysisEnums.js';
 import { createDailyKiteJob, latestRunReport } from './dailyKiteJob.js';
 import { findWorkingAdminSession } from './oiHistoryJob.js';
-import { fetchMinuteCandles } from './kiteCandles.js';
+import { HISTORICAL_REQUEST_GAP_MS, fetchMinuteCandles } from './kiteCandles.js';
 import { SAVE_FNO_MINUTE_CANDLES } from './serverConfig.js';
 
 const FNO_MINUTE_CANDLES_JOB = 'fno-minute-candles';
@@ -31,8 +31,6 @@ const CHECK_INTERVAL_MS = 5 * 60 * 1000;
 const EXPIRIES_PER_DAY = 2;
 /** Listed strikes saved below the day's low and above its high. */
 const STRIKES_BEYOND_RANGE = 20;
-/** Kite allows 3 historical-data requests a second. */
-const REQUEST_GAP_MS = 350;
 /** The session's last 1-minute candle starts a minute before the close (15:29 IST). */
 const LAST_CANDLE_MINUTES = MARKET_CLOSE_MINUTES - 1;
 
@@ -117,7 +115,7 @@ export function toCandles(scrip, contract, kiteRows) {
  * The job's work, with its pause between Kite requests injectable for tests.
  * @param {{ wait?: () => Promise<void> }} [deps]
  */
-export function createMinuteCandleWork({ wait = () => new Promise((resolve) => { setTimeout(resolve, REQUEST_GAP_MS); }) } = {}) {
+export function createMinuteCandleWork({ wait = () => new Promise((resolve) => { setTimeout(resolve, HISTORICAL_REQUEST_GAP_MS); }) } = {}) {
   /**
    * Fetches and saves one underlying's day.
    * @param {AdminKite} kite

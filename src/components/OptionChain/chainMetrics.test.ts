@@ -5,7 +5,7 @@ import type { Tick } from '@/services/kiteTicker';
 import { OptionType, type OptionTypeId } from '../../../shared/tradeEnums.js';
 import {
   chainTokens, expectedRangeBand, maxChainOi, oiAxisLabel, oiBar, optionPrice, percentChange, pricesFromQuotes,
-  pricesFromSnapshot, quoteKeys, quoteStrikes, strikeLabelStep, tooltipBottomPx, withTicks,
+  quoteKeys, quoteStrikes, strikeLabelStep, tooltipBottomPx, withTicks,
 } from './chainMetrics';
 
 const option = (token: number, optionType: OptionTypeId = OptionType.CE): OptionInstrument => ({
@@ -65,13 +65,6 @@ describe('closed-market quotes', () => {
     expect(result.oi).toEqual(new Map([[1, 5000]]));
     expect(result.close.size).toBe(0);
     expect(result.missing).toEqual(['NFO:OPT2PE']);
-  });
-
-  it("falls back to a snapshot's maps, by numeric token", () => {
-    const fallback = pricesFromSnapshot({ timestamp: 0, timeLabel: '', data: { 1: 5000 }, prices: { 1: 120 } });
-    expect(fallback.oi).toEqual(new Map([[1, 5000]]));
-    expect(fallback.prices).toEqual(new Map([[1, 120]]));
-    expect(fallback.close).toBeUndefined();
   });
 });
 

@@ -1,10 +1,5 @@
 import { firstRow, getTodayMidnight, query, rows, withNamedAdvisoryLock } from './pool.js';
 
-function roundTo10Min(timestamp) {
-  const TEN_MIN = 10 * 60 * 1000;
-  return Math.floor(timestamp / TEN_MIN) * TEN_MIN;
-}
-
 const OI_SNAPSHOT_MAPS = {
   prices: 'prices',
   close: 'close',
@@ -18,14 +13,16 @@ const OI_SNAPSHOT_MAP_COLUMNS = Object.values(OI_SNAPSHOT_MAPS);
 
 const parseJsonMap = (value) => (typeof value === 'string' ? JSON.parse(value) : value);
 
+const MINUTE_MS = 60 * 1000;
+
+/** Merges a capture into its minute's row: one shared row per minute for all users' symbols. */
 export async function saveOiSnapshot(snapshot) {
-  const rounded = roundTo10Min(snapshot.timestamp);
+  const rounded = Math.floor(snapshot.timestamp / MINUTE_MS) * MINUTE_MS;
   const newData = parseJsonMap(snapshot.data);
   const newMaps = Object.keys(OI_SNAPSHOT_MAPS).map((field) => (snapshot[field] ? parseJsonMap(snapshot[field]) : null));
   const newSpot = snapshot.spot || null;
 
-  // All users' snapshots for a given 10-min slot merge into ONE shared row.
-  // Serialize the read-modify-write per slot (cross-process) so concurrent
+  // Serialize the read-modify-write per row (cross-process) so concurrent
   // watchers on the same/different scrips can't lose each other's tokens.
   await withNamedAdvisoryLock(`oi-snapshot:${rounded}`, async () => {
     const existing = await firstRow(
@@ -57,6 +54,12 @@ export async function saveOiSnapshot(snapshot) {
   });
 }
 
+/**
+ * Rows on a 10-minute mark, which the Strategy card and the setups strategy read, as when snapshots were taken every
+ * 10 minutes. The partial index oi_snapshots_ten_minute_idx serves these reads; its predicate must stay the same text.
+ */
+const ON_TEN_MINUTE_MARK = 'timestamp % 600000 = 0';
+
 export async function getTodayOiSnapshots() {
   const maxRow = await firstRow('SELECT MAX(timestamp) AS max_ts FROM oi_snapshots');
   if (!maxRow || maxRow.max_ts === null) return [];
@@ -65,7 +68,7 @@ export async function getTodayOiSnapshots() {
   const midnightMs = getTodayMidnight(Number(maxRow.max_ts));
 
   const result = await rows(
-    'SELECT timestamp, time_label, data, prices, close, spot, volumes FROM oi_snapshots WHERE timestamp >= $1 ORDER BY timestamp',
+    `SELECT timestamp, time_label, data, prices, close, spot, volumes FROM oi_snapshots WHERE timestamp >= $1 AND ${ON_TEN_MINUTE_MARK} ORDER BY timestamp`,
     [midnightMs],
   );
 
@@ -82,7 +85,7 @@ export async function getTodayOiSnapshots() {
 
 export async function getLatestOiSnapshotTimestamp() {
   const row = await firstRow(
-    'SELECT MAX(timestamp) AS ts FROM oi_snapshots WHERE timestamp >= $1',
+    `SELECT MAX(timestamp) AS ts FROM oi_snapshots WHERE timestamp >= $1 AND ${ON_TEN_MINUTE_MARK}`,
     [getTodayMidnight()],
   );
   return row && row.ts !== null ? Number(row.ts) : null;
@@ -100,4 +103,50 @@ export async function getTodayOiSnapshotTokens() {
     [getTodayMidnight()],
   );
   return result.map((r) => r.token);
+}
+
+/**
+ * The tokens in each row from `from` to `to` (epoch ms, inclusive), by row time, for the job's catch-up. Served by
+ * the unique index on timestamp.
+ * @returns {Promise<Map<number, Set<string>>>}
+ */
+export async function getOiSnapshotTokensBetween(from, to) {
+  const result = await rows(
+    'SELECT timestamp, jsonb_object_keys(data::jsonb) AS token FROM oi_snapshots WHERE timestamp BETWEEN $1 AND $2',
+    [from, to],
+  );
+  const byRow = new Map();
+  for (const row of result) {
+    const time = Number(row.timestamp);
+    if (!byRow.has(time)) byRow.set(time, new Set());
+    byRow.get(time).add(row.token);
+  }
+  return byRow;
+}
+
+/**
+ * One option's OI through today, a point every `stepMinutes` (the OI chart tooltip's pattern line): read from the rows on
+ * each step, by the unique index on timestamp over today's range.
+ * @param {string} token
+ * @param {number} stepMinutes
+ * @returns {Promise<{ timestamp: number, timeLabel: string, oi: number }[]>}
+ */
+export async function getTodayOiSeries(token, stepMinutes) {
+  const result = await rows(
+    `SELECT timestamp, time_label, (data::jsonb ->> $2)::numeric AS oi FROM oi_snapshots
+     WHERE timestamp >= $1 AND timestamp % $3 = 0 AND data::jsonb ? $2 ORDER BY timestamp`,
+    [getTodayMidnight(), token, stepMinutes * MINUTE_MS],
+  );
+  return result.map((row) => ({ timestamp: Number(row.timestamp), timeLabel: row.time_label, oi: Number(row.oi) }));
+}
+
+/**
+ * One minute's snapshot (its OI and prices by token), or null when there is none: what the OI chart's arrows and
+ * signal strip compare live data with. Served by the unique index on timestamp.
+ * @param {number} timestamp  the minute's start (epoch ms)
+ */
+export async function getOiSnapshotAt(timestamp) {
+  const row = await firstRow('SELECT timestamp, time_label, data, prices FROM oi_snapshots WHERE timestamp = $1', [timestamp]);
+  if (!row) return null;
+  return { timestamp: Number(row.timestamp), timeLabel: row.time_label, data: JSON.parse(row.data), prices: row.prices ? JSON.parse(row.prices) : undefined };
 }

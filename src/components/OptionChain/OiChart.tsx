@@ -4,7 +4,7 @@ import { InfoIcon } from '@/components/icons/Icons';
 import { useDismissOnOutside } from '@/hooks/useDismissOnOutside';
 import { useElementWidth } from '@/hooks/useElementWidth';
 import type { OptionChainRow } from '@/services/optionChain';
-import type { OiSnapshot, OiVelocity } from '@/services/oiSnapshots';
+import type { OiVelocity } from '@/services/oiSnapshots';
 import type { FlowReading } from '@/services/oiFlow';
 import type { computeStrikeSignals } from '@/services/combinedSignal';
 import { OptionType, type OptionTypeId } from '../../../shared/tradeEnums.js';
@@ -28,7 +28,6 @@ export interface OiChartProps {
   spotPrice: number;
   expectedMove: number;
   velocity: Map<number, OiVelocity>;
-  snapshots: OiSnapshot[];
   flowByToken: Map<number, FlowReading>;
   strikeSignals: StrikeSignals;
   /** Absent outside paper trading: the tooltip then has no Sell buttons. */
@@ -60,7 +59,7 @@ const VelocityArrow: React.FC<{ velocity: OiVelocity; optionType: OptionTypeId }
  * expected range shaded, fast OI moves flagged, and each strike's signal as a heatmap. Clicking a column opens its
  * tooltip.
  */
-const OiChart: React.FC<OiChartProps> = ({ chain, atmStrike, prices, averageVolume, spotPrice, expectedMove, velocity, snapshots, flowByToken, strikeSignals, onQuickTrade }) => {
+const OiChart: React.FC<OiChartProps> = ({ chain, atmStrike, prices, averageVolume, spotPrice, expectedMove, velocity, flowByToken, strikeSignals, onQuickTrade }) => {
   const [selectedStrike, setSelectedStrike] = useState<number | null>(null);
   const [showInfo, setShowInfo] = useState(false);
   const [chartWidth, barsRef] = useElementWidth();
@@ -114,7 +113,6 @@ const OiChart: React.FC<OiChartProps> = ({ chain, atmStrike, prices, averageVolu
                         peVelocity={peVelocity}
                         bottomPx={tooltipBottomPx(chain, oiData, maxOi)}
                         livePrices={prices.livePrices}
-                        snapshots={snapshots}
                         flowByToken={flowByToken}
                         signal={strikeSignals.get(row.strike)}
                         onQuickTrade={onQuickTrade}

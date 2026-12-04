@@ -4,7 +4,10 @@ vi.mock('./db.js', () => ({}));
 vi.mock('./instruments.js', () => ({}));
 vi.mock('./oiHistoryJob.js', () => ({}));
 
-const { kiteQuoteTimeMs, pickChainWindow } = await import('./oiSnapshotJob.js');
+const { candleValuesByRow, kiteQuoteTimeMs, pickChainWindow, recentRowTimes } = await import('./oiSnapshotJob.js');
+
+// IST is UTC+05:30. Tue 3 Nov 2026 is a trading day.
+const ist = (hhmm) => new Date(`2026-11-03T${hhmm}:00+05:30`).getTime();
 
 /** CE+PE at strikes 100..(100 + 10*(n-1)) for each expiry. */
 function chain(expiries, n = 11) {
@@ -41,5 +44,24 @@ describe('kiteQuoteTimeMs', () => {
     expect(kiteQuoteTimeMs(undefined)).toBeNull();
     expect(kiteQuoteTimeMs('')).toBeNull();
     expect(kiteQuoteTimeMs('2026-11-05T12:07:58')).toBeNull();
+  });
+});
+
+describe('recentRowTimes', () => {
+  it('gives the 5 minutes before the current one, oldest first', () => {
+    expect(recentRowTimes(ist('12:15') + 40_000)).toEqual(['12:10', '12:11', '12:12', '12:13', '12:14'].map(ist));
+  });
+
+  it('leaves out rows whose minute before was outside the session', () => {
+    expect(recentRowTimes(ist('09:18'))).toEqual(['09:16', '09:17'].map(ist)); // 09:15's row would need 09:14
+    expect(recentRowTimes(ist('09:15'))).toEqual([]);
+  });
+});
+
+describe('candleValuesByRow', () => {
+  it("puts each candle's close and OI in the row of the minute after it starts", () => {
+    const byRow = candleValuesByRow([['2026-11-03T12:09:00+0530', 100, 102, 99, 101.5, 40, 7000], ['2026-11-03T12:10:00+0530', 101, 103, 100, 102, 30, null]]);
+    expect(byRow.get(ist('12:10'))).toEqual({ close: 101.5, oi: 7000 });
+    expect(byRow.get(ist('12:11'))).toEqual({ close: 102, oi: null }); // the index: no OI
   });
 });

@@ -4,7 +4,7 @@ import { averageVolume } from '../../../shared/optionAnalysis/chain.js';
 import IconButton from '@/components/IconButton/IconButton';
 import { InfoIcon } from '@/components/icons/Icons';
 import { calculateExpectedMove } from '@/services/edgeScore';
-import { calculateVelocity, type OiVelocity } from '@/services/oiSnapshots';
+import { calculateVelocity } from '@/services/oiSnapshots';
 import { computeStrikeSignals } from '@/services/combinedSignal';
 import { tradeErrorMessage } from '@/services/positions';
 import { placeMarketTrade, placedOrderMessage, placedOrderRefused } from '@/services/orders';
@@ -27,7 +27,7 @@ import { StrategyMode, type StrategyModeId } from '../../../shared/appEnums.js';
 import ChainControls from './ChainControls';
 import ChainTable, { CHAIN_COLUMN_COUNT, ChainTableFrame } from './ChainTable';
 import OiChart, { OI_CHART_TITLE } from './OiChart';
-import { useLiveChain, useOiSnapshots, usePrevDayOi, useSymbolChoice } from './useChainData';
+import { useLiveChain, useOiSnapshots, useOiLookbackSnapshot, usePrevDayOi, useSymbolChoice } from './useChainData';
 import '@/styles/optionchain.css';
 
 /** Placeholder strikes in the chain while it loads. */
@@ -105,6 +105,7 @@ const OptionChain: React.FC = () => {
   const { atmStrike, visibleChain, livePrices, closePrices, oiData, volumeData, spotPrice, spotPrevClose } = useLiveChain({ chain, expiry: selectedExpiry, underlying, resetKey: options, signal });
   const prevDayOi = usePrevDayOi(visibleChain);
   const snapshots = useOiSnapshots(selectedSymbol, underlying?.instrumentToken ?? null, signal);
+  const lookbackSnapshot = useOiLookbackSnapshot(signal);
   const avgVolume = useMemo(() => averageVolume(visibleChain, volumeData), [visibleChain, volumeData]);
 
   // IV-based flow per option against the previous close (shown alongside OI + Price, not scored)
@@ -113,16 +114,13 @@ const OptionChain: React.FC = () => {
     [chain, oiData, prevDayOi, livePrices, closePrices, spotPrice, spotPrevClose, volumeData],
   );
   const strikeSignals = useMemo(
-    () => computeStrikeSignals(visibleChain, oiData, livePrices, snapshots, volumeData, avgVolume),
-    [visibleChain, oiData, livePrices, snapshots, volumeData, avgVolume],
+    () => computeStrikeSignals(visibleChain, oiData, livePrices, lookbackSnapshot, volumeData, avgVolume),
+    [visibleChain, oiData, livePrices, lookbackSnapshot, volumeData, avgVolume],
   );
   const daysToExpiry = useMemo(() => (selectedExpiry ? Math.max(0, istDaysUntil(selectedExpiry)) : undefined), [selectedExpiry]);
   const expectedMove = useMemo(() => calculateExpectedMove(visibleChain, atmStrike, livePrices), [visibleChain, atmStrike, livePrices]);
 
-  const [oiVelocity, setOiVelocity] = useState<Map<number, OiVelocity>>(new Map());
-  useEffect(() => {
-    if (snapshots.length > 0 && oiData.size > 0) setOiVelocity(calculateVelocity(oiData, snapshots));
-  }, [oiData, snapshots]);
+  const oiVelocity = useMemo(() => calculateVelocity(oiData, lookbackSnapshot), [oiData, lookbackSnapshot]);
 
   // Lock the chain card's height once strikes are loaded, so it doesn't jerk.
   useEffect(() => {
@@ -227,7 +225,6 @@ const OptionChain: React.FC = () => {
           spotPrice={spotPrice}
           expectedMove={expectedMove}
           velocity={oiVelocity}
-          snapshots={snapshots}
           flowByToken={flowByToken}
           strikeSignals={strikeSignals}
           onQuickTrade={paperTrade}

@@ -4,8 +4,8 @@
  * (shared/optionAnalysis/sellSetups.js and buySetups.js).
  *
  * It runs itself on the market clock: every SNAPSHOT_CHECK_MS in market hours
- * it looks for an OI snapshot newer than the last one it acted on (the
- * scheduler takes one every 10 minutes). At the open, and when the server
+ * it looks for an OI snapshot newer than the last one it acted on (it reads
+ * the 10-minute series; the job also saves one every minute in between). At the open, and when the server
  * starts mid-session, it marks the latest one as seen, so a restart never
  * trades the same snapshot twice. A new snapshot is scored once for all users
  * (prepare) and handed to the signals service, which picks each user's trades
@@ -109,7 +109,7 @@ export const createOptionAnalyzerSetups = ({
   // Stored in users' settings and trade records, so it never changes. Code elsewhere names it StrategyId.OptionAnalyzerSetups.
   id: 'option-analyzer-setups',
   label: 'Option Analyzer setups',
-  description: 'Takes the Strategy card\'s best single-option setup for each snapshotted underlying (nearest expiry), after every OI snapshot (every 10 minutes): the highest score among the trades it can place, if it reaches Min score and its premium reaches Min premium. Straddles and strangles are skipped.',
+  description: 'Takes the Strategy card\'s best single-option setup for each snapshotted underlying (nearest expiry), after every 10-minute OI snapshot: the highest score among the trades it can place, if it reaches Min score and its premium reaches Min premium. Straddles and strangles are skipped.',
   params: [
     { key: 'minScore', label: 'Min score (of 100)', type: ParamType.Count, default: 70 },
     { key: 'minPremium', label: 'Min premium (₹)', type: ParamType.Amount, default: 30 },

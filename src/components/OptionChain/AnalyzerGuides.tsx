@@ -37,7 +37,7 @@ export const OiChartGuide: React.FC = () => {
     { term: 'Cross-hatched top', meaning: 'OI added since yesterday’s close' },
     { term: 'Dashed marker', meaning: 'OI was higher yesterday: positions unwound' },
     { term: 'Glowing border', meaning: 'Volume-confirmed: OI moved and volume backs it' },
-    { term: 'Green ▲ / red ▼', meaning: 'Velocity: OI built (▲) or unwound (▼) 5%+ since the last snapshot. C marks the call, P the put; hover for the exact %' },
+    { term: 'Green ▲ / red ▼', meaning: 'Velocity: OI built (▲) or unwound (▼) 5%+ in the last 5 minutes. C marks the call, P the put; hover for the exact %' },
     { term: 'Shaded zone', meaning: 'Expected range from the ATM straddle; walls outside it are stronger' },
   ];
   const heatmap: GuideRow[] = [
@@ -51,7 +51,7 @@ export const OiChartGuide: React.FC = () => {
     { term: 'Header', meaning: 'Strike, ATM tag and the strike’s put/call ratio (PCR)' },
     { term: 'OI · Chg', meaning: 'Open interest and its change vs yesterday’s close' },
     { term: 'IV flow', meaning: 'Who is active by IV vs ATM; hover it for IV, delta-weighted OI and share of volume' },
-    { term: 'Velocity', meaning: 'OI change over the last snapshot interval (% / minutes)' },
+    { term: 'Velocity', meaning: 'OI change in the last 5 minutes (% / minutes)' },
     { term: 'Sparkline', meaning: 'OI curve since market open with its trend' },
     { term: 'Signal · Volume', meaning: 'Combined heatmap stance and whether volume confirms it' },
     { term: 'Sell PE / Sell CE', meaning: 'Paper position at the current LTP' },
@@ -84,7 +84,7 @@ export const OiChartGuide: React.FC = () => {
         </GuideSection>
         <GuideSection title="Signal heatmap" subtitle="Strip below the bars · OI + Price">
           <GuideRows rows={heatmap} />
-          <p>Combines CE and PE OI + Price from 10-minute snapshots. Appears after the first snapshot; moves under 2% OI or 0.5% price are ignored.</p>
+          <p>Combines each strike's CE and PE OI + Price change over the last 5 minutes. Moves under 2% OI or 0.5% price are ignored.</p>
         </GuideSection>
         <GuideSection title="Tooltip" subtitle="Click a strike">
           <GuideTerms terms={tooltip} />

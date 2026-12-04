@@ -28,7 +28,7 @@ export const TABLE_EXPORTS = [
     table: 'oi_snapshots',
     key: 'id',
     label: 'OI snapshots',
-    description: 'Every option-chain OI snapshot the table holds, one row per snapshot with its maps as JSON text. The nightly purge keeps only the latest trading day.',
+    description: 'Every option-chain OI snapshot the table holds, one row per minute with its maps as JSON text (the Strategy card reads the rows on a 10-minute mark). The nightly purge keeps only the latest trading day.',
     fileName: 'oi-snapshots',
   },
   {
