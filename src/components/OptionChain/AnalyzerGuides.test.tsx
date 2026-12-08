@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { OiChartGuide, SellStrategyGuide, BuyStrategyGuide, PositionAnalyzerGuide } from './AnalyzerGuides';
+import { OiChartGuide, ExpirySignalGuide, PositionAnalyzerGuide } from './AnalyzerGuides';
 import { PatternGuide } from '@/components/OiHistory/PatternGuide';
 
 describe('info guides', () => {
@@ -14,12 +14,17 @@ describe('info guides', () => {
   });
 
   it('flags OI + Price as scored and IV flow as not scored', () => {
-    for (const Guide of [SellStrategyGuide, BuyStrategyGuide, PositionAnalyzerGuide]) {
-      const html = renderToStaticMarkup(<Guide />);
-      expect(html).toContain('info-guide__note');
-      expect(html).toContain('not scored yet');
-    }
+    const html = renderToStaticMarkup(<PositionAnalyzerGuide />);
+    expect(html).toContain('info-guide__note');
+    expect(html).toContain('not scored yet');
     expect(renderToStaticMarkup(<PositionAnalyzerGuide />)).toContain('Likely Trapped');
+  });
+
+  it('explains the expiry call sell signal with its stop and backtest', () => {
+    const html = renderToStaticMarkup(<ExpirySignalGuide />);
+    expect(html).toContain('0.075% of spot');
+    expect(html).toContain('2.5× the entry');
+    expect(html).toContain('78% of trades in profit');
   });
 
   it('keeps the OI History guide on the shared layout', () => {

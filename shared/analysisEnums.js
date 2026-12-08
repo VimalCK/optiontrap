@@ -142,7 +142,10 @@ const DAY_LEANS = /** @type {{ id: DayLeanId, label: string }[]} */ ([
 
 export const dayLeanLabel = labelFrom(DAY_LEANS);
 
-/** The pattern that scored most in a suggested setup; stored with each automated trade (algo_trades.setup). */
+/**
+ * The setup an automated trade came from, stored with it (algo_trades.setup): the Strategy card's expiry call sell,
+ * or, for trades before it, the pattern that scored most in the old scored setups.
+ */
 export const SetupPattern = Object.freeze({
   Pinning: 'Pinning',
   WallDefense: 'WallDefense',
@@ -157,6 +160,7 @@ export const SetupPattern = Object.freeze({
   PcrShift: 'PcrShift',
   RiskReward: 'RiskReward',
   Mixed: 'Mixed',
+  ExpiryCallSell: 'ExpiryCallSell',
 });
 
 /** @typedef {typeof SetupPattern[keyof typeof SetupPattern]} SetupPatternId */
@@ -175,6 +179,7 @@ const SETUP_PATTERNS = /** @type {{ id: SetupPatternId, label: string }[]} */ ([
   { id: SetupPattern.PcrShift, label: 'PCR Shift' },
   { id: SetupPattern.RiskReward, label: 'Risk/Reward' },
   { id: SetupPattern.Mixed, label: 'Mixed' },
+  { id: SetupPattern.ExpiryCallSell, label: 'Expiry call sell' },
 ]);
 
 export const setupPatternLabel = labelFrom(SETUP_PATTERNS);

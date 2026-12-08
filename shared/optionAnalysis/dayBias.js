@@ -1,8 +1,6 @@
 /**
  * Which way today's market leans, from today's snapshots: −1 (bearish) to +1
- * (bullish). The direction part of the Strategy card's score reads it, so a
- * setup on the side the day favours (a sold put or bought call on a rising
- * day) scores above one against it. Market data only.
+ * (bullish), shown on the Strategy card's day gauge. Market data only.
  *
  * Four readings, each −1 to +1, weighted together:
  * - the day's move: spot now against the day's first snapshot, in day spreads;
@@ -14,7 +12,7 @@
 import { DayLean } from '../analysisEnums.js';
 import { calculatePCR } from './oiLevels.js';
 import { atmStraddle, recentSpotMove, strikeGap } from './setupScoring.js';
-import { SESSION_MINUTES, daySpread, sessionWindow } from './sessionOutcome.js';
+import { SESSION_MINUTES, daySpread, sessionWindow } from './sessionWindow.js';
 
 /** A day's move of this many day spreads reads fully bullish or bearish. */
 const DAY_MOVE_FULL = 0.5;
@@ -56,9 +54,6 @@ const NO_READING = Object.freeze({ bias: 0, lean: DayLean.Neutral, readings: nul
 /** @param {number} value */
 const clampUnit = (value) => Math.min(1, Math.max(-1, value));
 
-/** @param {number} bias */
-const signedBias = (bias) => `${bias >= 0 ? '+' : '−'}${Math.abs(bias).toFixed(2)}`;
-
 /**
  * Total call and put OI of the chain in one OI record (token → OI).
  * @param {ChainRow[]} rows
@@ -81,7 +76,7 @@ function sideTotals(rows, oiOf) {
  * @param {OiSnapshot[]} snapshots  today's, oldest first, with spot
  * @param {number} spotPrice
  * @param {number} expectedMove ATM straddle premium
- * @param {import('./sessionOutcome.js').SessionWindow} window
+ * @param {import('./sessionWindow.js').SessionWindow} window
  * @returns {DayBias}
  */
 export function dayBias(chain, oiData, snapshots, spotPrice, expectedMove, window) {
@@ -132,30 +127,7 @@ export function dayBias(chain, oiData, snapshots, spotPrice, expectedMove, windo
 }
 
 /**
- * The direction part of a setup's score (0–max): half for a neutral day, more
- * the more the day leans the trade's way, less against it.
- * @param {DayBias} day
- * @param {boolean} favoursRise  whether the trade gains as spot rises (a sold put, a bought call)
- * @param {number} max
- * @returns {{ score: number, reasons: string[] }}
- */
-export function scoreDirection(day, favoursRise, max) {
-  const aligned = favoursRise ? day.bias : -day.bias;
-  return { score: Math.round(max * (0.5 + aligned / 2)), reasons: day.readings ? [directionReason(day, aligned)] : [] };
-}
-
-/**
- * @param {DayBias} day
- * @param {number} aligned  the lean in the trade's favour
- */
-function directionReason(day, aligned) {
-  if (day.lean === DayLean.Neutral) return `Day neutral (${signedBias(day.bias)})`;
-  return `Day leans ${day.lean.toLowerCase()} (${signedBias(day.bias)}) · ${aligned > 0 ? 'with' : 'against'} this trade`;
-}
-
-/**
- * What every setup on a chain is scored against: the expected move (ATM
- * straddle), the session window and the day's lean.
+ * The expected move (ATM straddle), the session window and the day's lean, for the Strategy card's day gauge.
  * @param {ChainRow[]} chain
  * @param {Map<number, number>} oiData
  * @param {Map<number, number>} livePrices

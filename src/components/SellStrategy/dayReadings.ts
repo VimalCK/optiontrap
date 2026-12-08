@@ -1,4 +1,4 @@
-import type { DayReadings } from '@/services/sellStrategy';
+import type { DayReadings } from '../../../shared/optionAnalysis/dayBias.js';
 import { DayLean, type DayLeanId } from '../../../shared/analysisEnums.js';
 
 /** One reading behind the day's lean, as the card shows it: a label, its value and which way it points. */

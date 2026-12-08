@@ -1,5 +1,5 @@
 import React from 'react';
-import type { DayBias } from '@/services/sellStrategy';
+import type { DayBias } from '../../../shared/optionAnalysis/dayBias.js';
 import { dayLeanLabel } from '../../../shared/analysisEnums.js';
 import { dayReadingItems } from './dayReadings';
 

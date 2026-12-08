@@ -3,6 +3,8 @@ import { InfoGuide, GuideGrid, GuideSection, GuideRows, GuideTerms, GuideNote, t
 import { IV_FLOW_ROWS } from '@/components/OiHistory/PatternGuide';
 import { OiFlow, oiFlowLabel } from '../../../shared/analysisEnums.js';
 import { GuideTone } from '@/utils/uiEnums';
+import { STOP_MULTIPLE, TARGET_PREMIUM_OF_SPOT } from '../../../shared/optionAnalysis/expiryCallSell.js';
+import { BACKTEST_NOTE } from '@/components/SellStrategy/ExpirySignal';
 
 const OI_PRICE_ROWS: GuideRow[] = [
   { label: 'Long Buildup', tone: GuideTone.Bull, rule: 'OI ↑ · Price ↑', meaning: 'New buyers entering (bullish for the option).' },
@@ -22,13 +24,6 @@ const PRICE_CAVEAT = (
     It still drives the scores here; <strong>IV Flow</strong> is shown alongside for comparison and is not scored yet.
   </GuideNote>
 );
-
-const SCORE_SCALE: GuideRow[] = [
-  { label: '0–30', tone: GuideTone.Bear, meaning: 'Weak' },
-  { label: '30–60', tone: GuideTone.Warn, meaning: 'Moderate' },
-  { label: '60–80', tone: GuideTone.Bull, meaning: 'Strong' },
-  { label: '80–100', tone: GuideTone.Bull, meaning: 'Very strong' },
-];
 
 export const OiChartGuide: React.FC = () => {
   const bars: GuideTerm[] = [
@@ -103,87 +98,23 @@ export const OiChartGuide: React.FC = () => {
   );
 };
 
-export const BestSetupsGuide: React.FC = () => (
+export const ExpirySignalGuide: React.FC = () => (
   <InfoGuide
-    title="How Best works"
-    intro="Ranks the Sell and Buy tabs' setups together by score and lists the top five, so buys and sells compete on one list. Each tab's scoring is explained on its own tab. Needs 20+ minutes of OI snapshots."
+    title="How Signal works"
+    intro={`On the expiry day of the chosen expiry, sell the expiring call priced nearest ${(TARGET_PREMIUM_OF_SPOT * 100).toFixed(3)}% of spot at today's first OI snapshot (about ₹20 with spot at 26,000). Exit if its price reaches ${STOP_MULTIPLE}× the entry, else hold it to the close. On other days there is no trade.`}
   >
     <GuideGrid>
       <GuideSection title="On this tab" subtitle="What each part shows" wide>
         <GuideRows rows={[
-          { label: 'Day gauge', tone: GuideTone.Plain, rule: 'Top', meaning: "Which way the day leans, from −1 (bearish, left) to +1 (bullish, right): spot since the first snapshot and in the last 30 min, put vs call OI added near spot, PCR change. Every setup's Direction part reads it." },
-          { label: 'Auto pick', tone: GuideTone.Plain, rule: 'Featured', meaning: 'Shown first and large: the single option (CE or PE) the Option Analyzer setups automation takes for this underlying on the nearest expiry, if it reaches your Min score and Min premium. Straddles and strangles are never taken. Without one, the top setup is featured.' },
-          { label: 'Score bar', tone: GuideTone.Plain, rule: 'Colours', meaning: 'The score split into its parts, each in its own colour, so the bar shows why a setup scored what it did.' },
-          { label: 'BE', tone: GuideTone.Plain, rule: 'Row', meaning: 'Breakeven at expiry, and its distance from spot.' },
-          { label: 'Missing sides', tone: GuideTone.Plain, rule: 'Next to tabs', meaning: 'Why a side has no setups now, e.g. no call sells while spot rises fast. Hover one for the detail.' },
+          { label: 'Entry', tone: GuideTone.Plain, rule: 'First snapshot', meaning: "The call's price at today's first OI snapshot: the price the Option Analyzer setups automation sells at." },
+          { label: 'Stop', tone: GuideTone.Plain, rule: `${STOP_MULTIPLE}× entry`, meaning: 'The price that ends the trade with a loss (₹20 → ₹50). The Sell button sets it as the stop-loss.' },
+          { label: 'LTP', tone: GuideTone.Plain, rule: 'Last price', meaning: 'The last price, and whether the trade is still held or the stop was reached.' },
         ]} />
       </GuideSection>
-      <GuideSection title="Score scale" subtitle="Badge colour">
-        <GuideRows rows={SCORE_SCALE} />
+      <GuideSection title="Why it works" subtitle="Backtest" wide>
+        <p>{BACKTEST_NOTE} On expiry day a cheap call has only hours left, so its price falls fast unless the index rallies to it.</p>
       </GuideSection>
     </GuideGrid>
-    {PRICE_CAVEAT}
-  </InfoGuide>
-);
-
-export const SellStrategyGuide: React.FC = () => (
-  <InfoGuide
-    title="How Sell Strategy works"
-    intro="Scores each OTM strike paying at least 30% of the ATM option's premium on five factors to find option-selling setups. Needs 20+ minutes of OI snapshots."
-  >
-    <GuideGrid>
-      <GuideSection title="Scoring factors" subtitle="Total 0–100" wide>
-        <GuideRows rows={[
-          { label: 'Direction', tone: GuideTone.Plain, rule: '0–40', meaning: 'How the day leans (spot since the first snapshot and in the last 30 min, put vs call OI added near spot, PCR change). Half on a neutral day; more when it favours the side sold (rising for puts, falling for calls).' },
-          { label: 'Today', tone: GuideTone.Plain, rule: '0–25', meaning: "Chance of being in profit at today's close after charges for one lot, from time decay and the expected move left today." },
-          { label: 'OI Wall', tone: GuideTone.Plain, rule: '0–15', meaning: 'Strongest OI wall between spot and the strike, graded by its size and fresh short buildup (OI + Price). Thin-volume walls score lower.' },
-          { label: 'Velocity', tone: GuideTone.Plain, rule: '0–10', meaning: 'OI building through the day. Volume-confirmed buildup scores higher.' },
-          { label: 'Regime', tone: GuideTone.Plain, rule: '0–10', meaning: 'Spot pinned near max pain with balanced PCR, or a sustained extreme PCR on the sell side.' },
-        ]} />
-      </GuideSection>
-      <GuideSection title="Recommendations" subtitle="What gets suggested">
-        <GuideTerms terms={[
-          { term: 'Sell CE', meaning: 'OTM call above spot' },
-          { term: 'Sell PE', meaning: 'OTM put below spot' },
-          { term: 'Straddle', meaning: 'CE + PE at one near-ATM strike (pinning)' },
-          { term: 'Strangle', meaning: 'OTM CE + OTM PE at different strikes' },
-        ]} />
-      </GuideSection>
-      <GuideSection title="Score scale" subtitle="Badge colour">
-        <GuideRows rows={SCORE_SCALE} />
-      </GuideSection>
-    </GuideGrid>
-    {PRICE_CAVEAT}
-  </InfoGuide>
-);
-
-export const BuyStrategyGuide: React.FC = () => (
-  <InfoGuide
-    title="How Buy Strategy works"
-    intro="Scores ATM and slightly OTM strikes paying at least 30% of the ATM option's premium on four factors to find directional buying setups. Needs 20+ minutes of OI snapshots."
-  >
-    <GuideGrid>
-      <GuideSection title="Scoring factors" subtitle="Total 0–100" wide>
-        <GuideRows rows={[
-          { label: 'Direction', tone: GuideTone.Plain, rule: '0–40', meaning: 'How the day leans (spot since the first snapshot and in the last 30 min, put vs call OI added near spot, PCR change). Half on a neutral day; more when it favours the side bought.' },
-          { label: 'Today', tone: GuideTone.Plain, rule: '0–20', meaning: "Chance of being in profit at today's close after charges for one lot. A bought option pays time decay, so this stays below 50% without a move." },
-          { label: 'OI Flow', tone: GuideTone.Plain, rule: '0–25', meaning: 'Long buildup on your side near spot, the other side retreating, and PCR moving your way.' },
-          { label: 'Breakout', tone: GuideTone.Plain, rule: '0–15', meaning: 'No wall before the breakeven, or one cracking as its writers cover. Thin-volume breakouts score lower.' },
-        ]} />
-      </GuideSection>
-      <GuideSection title="Recommendations" subtitle="What gets suggested">
-        <GuideTerms terms={[
-          { term: 'Buy CE', meaning: 'Near-ATM call for a bullish move' },
-          { term: 'Buy PE', meaning: 'Near-ATM put for a bearish move' },
-          { term: 'Straddle', meaning: 'CE + PE at ATM (volatility expansion)' },
-          { term: 'Strangle', meaning: 'OTM CE + OTM PE (cheaper volatility play)' },
-        ]} />
-      </GuideSection>
-      <GuideSection title="Score scale" subtitle="Badge colour">
-        <GuideRows rows={SCORE_SCALE} />
-      </GuideSection>
-    </GuideGrid>
-    {PRICE_CAVEAT}
   </InfoGuide>
 );
 

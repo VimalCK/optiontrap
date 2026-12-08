@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { dayBias, scoreDirection } from './dayBias.js';
+import { dayBias } from './dayBias.js';
 import { DayLean } from '../analysisEnums.js';
 import { ceToken, chain, market, peToken, snapshotsOf } from './setups.fixture.js';
 
@@ -37,23 +37,5 @@ describe('dayBias', () => {
     const none = { bias: 0, lean: DayLean.Neutral, readings: null };
     expect(dayBias(chain, market().oiData, snapshotsOf([25000]), 25100, 200, WINDOW)).toEqual(none);
     expect(dayBias(chain, market().oiData, snapshotsOf([25000, 25050]), 25100, 0, WINDOW)).toEqual(none);
-  });
-});
-
-describe('scoreDirection', () => {
-  const day = (bias, lean = DayLean.Neutral) => ({ bias, lean, readings: {} });
-
-  it('gives half the points on a neutral day, all of them when the day leans fully the trade\'s way, none against it', () => {
-    expect(scoreDirection(day(0), true, 40).score).toBe(20);
-    expect(scoreDirection(day(1), true, 40).score).toBe(40);
-    expect(scoreDirection(day(1), false, 40).score).toBe(0);
-    expect(scoreDirection(day(-1), false, 40).score).toBe(40);
-  });
-
-  it('says whether the day leans with or against the trade', () => {
-    expect(scoreDirection(day(0.6, DayLean.Bullish), true, 40).reasons).toEqual(['Day leans bullish (+0.60) · with this trade']);
-    expect(scoreDirection(day(0.6, DayLean.Bullish), false, 40).reasons).toEqual(['Day leans bullish (+0.60) · against this trade']);
-    expect(scoreDirection(day(0.1), true, 40).reasons).toEqual(['Day neutral (+0.10)']);
-    expect(scoreDirection({ bias: 0, lean: DayLean.Neutral, readings: null }, true, 40).reasons).toEqual([]);
   });
 });

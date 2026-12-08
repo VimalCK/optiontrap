@@ -375,6 +375,10 @@ instrument tokens in conditions, lookups, keys, defaults, maps, URLs, SQL filter
   when those rows lack a symbol (the admin logged in late, a stock just opened) the job fills just those 5 minutes from
   Kite's 1-minute candles. The tooltip's OI pattern line has a point every 5 minutes (`GET /api/oi-series/:instrumentToken`).
   The Strategy card and its strategy still read only the rows on a 10-minute mark (`db/oiSnapshots.js`). OI history is fetched after close.
+- The Strategy card (`src/components/SellStrategy/`) is the source of truth for the Option Analyzer setups strategy: it shows
+  one signal, the expiry call sell (`shared/optionAnalysis/expiryCallSell.js`): on an underlying's expiry day, sell the call
+  priced nearest 0.075% of spot at the day's first 10-minute snapshot, stop at 2.5× the entry, else hold to the close.
+  The automation trades exactly what the card shows, from the same code; change the card's logic there, never in the strategy.
   Nightly jobs and the instrument sync run at 08:30 IST.
 - Automation: `shared/automation.js` defines trade kinds, sides, horizons (positional later),
   execution modes (live later) and the lifecycle selected → validated → executed → closed (`canMoveTo`: no skipping
@@ -406,4 +410,4 @@ instrument tokens in conditions, lookups, keys, defaults, maps, URLs, SQL filter
     the bid / ask, or a limit order. Each strategy keeps its own position in an instrument (`positions.strategy_id` is in
     the merge key) and exits only its own lots; the Positions page shows the legs combined, as the broker nets them. The first strategy, Option Analyzer setups, checks for a new OI snapshot every 30 s
     (the latest one at the open is marked seen, so a restart doesn't trade it again) and trades the Strategy card's
-    suggestions, scored by the same code (`shared/optionAnalysis/`, which the card re-exports).
+    signal from the day's first snapshot only, by the same code (`shared/optionAnalysis/expiryCallSell.js`).

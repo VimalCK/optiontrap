@@ -1,4 +1,4 @@
-/* ── Sell/Buy Strategy ── */
+/* ── Strategy card ── */
 
 .sell-strategy {
   margin-top: 16px;
@@ -142,7 +142,7 @@
   color: var(--text-secondary);
 }
 
-/* ── Tabs, with why a side has no setups ── */
+/* ── Tabs ── */
 
 .sell-strategy__tabs {
   display: flex;
@@ -152,25 +152,6 @@
   margin-bottom: 12px;
 }
 
-.sell-strategy__gaps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.sell-strategy__gap {
-  padding: 3px 8px;
-  border: 1px solid var(--card-border);
-  border-radius: 999px;
-  font-size: 11px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  cursor: help;
-}
-
 .sell-strategy__empty {
   text-align: center;
   padding: 24px 16px;
@@ -178,7 +159,7 @@
   font-size: 13px;
 }
 
-/* ── Recommendation rows ── */
+/* ── Signal row ── */
 
 .sell-strategy__list {
   display: flex;
@@ -199,49 +180,7 @@
   border-color: var(--accent);
 }
 
-.sell-strategy__row--auto {
-  border-color: rgba(var(--indigo-rgb), 0.6);
-}
-
-/* Two lines: the breakeven sits under the bar; everything else is centred across both, so the price lines up with the button. */
-.sell-strategy__row-main {
-  display: grid;
-  grid-template-columns: 190px 32px minmax(90px, 1fr) 72px 80px 64px 32px;
-  grid-template-areas:
-    'name score bar today premium action expand'
-    'name score sub today premium action expand';
-  align-items: center;
-  gap: 2px 12px;
-  padding: 10px 16px;
-  cursor: pointer;
-  user-select: none;
-}
-
-.sell-strategy__name { grid-area: name; display: flex; align-items: center; gap: 10px; }
-.sell-strategy__row-main > .sell-strategy__score-value { grid-area: score; }
-.sell-strategy__bar { grid-area: bar; }
-.sell-strategy__row-main > .sell-strategy__pop { grid-area: today; }
-.sell-strategy__row-main > .sell-strategy__premium { grid-area: premium; text-align: right; }
-.sell-strategy__action { grid-area: action; justify-self: stretch; }
-.sell-strategy__action .sell-strategy__sell-btn { width: 100%; }
-.sell-strategy__row-main > .sell-strategy__expand { grid-area: expand; }
-.sell-strategy__subline { grid-area: sub; }
-
-@media (max-width: 640px) {
-  .sell-strategy__row-main {
-    grid-template-columns: 1fr auto 32px;
-    grid-template-areas:
-      'name    score  expand'
-      'bar     bar    bar'
-      'today   premium action'
-      'sub     sub    sub';
-    gap: 6px 12px;
-  }
-
-  .sell-strategy__row-main > .sell-strategy__premium { text-align: left; }
-}
-
-/* ── Featured setup: the auto pick, or the top one ── */
+/* ── The signal ── */
 
 .sell-strategy__row--featured {
   border-color: rgba(var(--indigo-rgb), 0.35);
@@ -253,8 +192,6 @@
   flex-direction: column;
   gap: 10px;
   padding: 14px 16px;
-  cursor: pointer;
-  user-select: none;
 }
 
 .sell-strategy__featured-label {
@@ -280,81 +217,11 @@
   font-size: 18px;
 }
 
-.sell-strategy__featured-score {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: baseline;
-  gap: 2px;
-}
-
-.sell-strategy__featured-score .sell-strategy__score-value {
-  font-size: 22px;
-}
-
-.sell-strategy__featured-of {
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.sell-strategy__featured .sell-strategy__segments {
-  height: 10px;
-}
-
-.sell-strategy__featured .sell-strategy__expand {
-  margin-left: 0;
-}
-
 .sell-strategy__facts {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 16px;
-}
-
-/* ── Score split into its parts ── */
-
-.sell-strategy__segments {
-  display: flex;
-  height: 6px;
-  border-radius: 3px;
-  overflow: hidden;
-  background: var(--sidebar-hover);
-}
-
-.sell-strategy__segment {
-  height: 100%;
-  transition: width 0.3s ease;
-}
-
-.sell-strategy__segment--direction { background: var(--indigo); }
-.sell-strategy__segment--today { background: var(--cyan); }
-.sell-strategy__segment--oiwall,
-.sell-strategy__segment--flow { background: var(--orange); }
-.sell-strategy__segment--velocity,
-.sell-strategy__segment--breakout { background: var(--emerald); }
-.sell-strategy__segment--regime { background: var(--pink); }
-
-.sell-strategy__legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  font-size: 11px;
-  color: var(--text-secondary);
-}
-
-.sell-strategy__legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-variant-numeric: tabular-nums;
-}
-
-.sell-strategy__legend-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  flex-shrink: 0;
 }
 
 /* ── Type badge ── */
@@ -379,42 +246,6 @@
   color: var(--profit-light);
 }
 
-.sell-strategy__badge--sellpe {
-  background: rgba(var(--loss-light-rgb), 0.15);
-  color: var(--loss-light);
-}
-
-.sell-strategy__badge--sellstraddle {
-  background: rgba(var(--warn-rgb), 0.15);
-  color: var(--warn);
-}
-
-.sell-strategy__badge--sellstrangle {
-  background: rgba(var(--violet-light-rgb), 0.15);
-  color: var(--violet-light);
-}
-
-/* Buy badges */
-.sell-strategy__badge--buyce {
-  background: rgba(var(--profit-light-rgb), 0.15);
-  color: var(--profit-light);
-}
-
-.sell-strategy__badge--buype {
-  background: rgba(var(--loss-light-rgb), 0.15);
-  color: var(--loss-light);
-}
-
-.sell-strategy__badge--buystraddle {
-  background: rgba(var(--warn-rgb), 0.15);
-  color: var(--warn);
-}
-
-.sell-strategy__badge--buystrangle {
-  background: rgba(var(--violet-light-rgb), 0.15);
-  color: var(--violet-light);
-}
-
 /* ── Strike label ── */
 
 .sell-strategy__strike {
@@ -425,44 +256,7 @@
   min-width: 100px;
 }
 
-.sell-strategy__score-value {
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  min-width: 28px;
-  text-align: right;
-}
-
-/* Score colours */
-.sell-strategy__score-value--low { color: var(--loss-light); }
-.sell-strategy__score-value--medium { color: var(--warn); }
-.sell-strategy__score-value--high { color: var(--profit-light); }
-.sell-strategy__score-value--very-high { color: var(--profit); }
-
-/* ── POP + Premium ── */
-
-.sell-strategy__pop {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  font-size: 11px;
-  white-space: nowrap;
-}
-
-.sell-strategy__pop-label {
-  color: var(--text-secondary);
-  font-size: 9px;
-  font-weight: 600;
-  text-transform: uppercase;
-}
-
-.sell-strategy__pop-value {
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-.sell-strategy__pop-value.positive { color: var(--profit-light); }
-.sell-strategy__pop-value.negative { color: var(--loss-light); }
+/* ── Entry ── */
 
 .sell-strategy__premium {
   font-size: 11px;
@@ -471,9 +265,9 @@
   white-space: nowrap;
 }
 
-/* ── Breakeven ── */
+/* ── Stop, last price and status ── */
 
-.sell-strategy__breakeven {
+.sell-strategy__fact {
   font-size: 11px;
   font-weight: 500;
   color: var(--text-secondary);
@@ -481,77 +275,12 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Expand button ── */
+/* ── Backtest note ── */
 
-.sell-strategy__expand {
-  display: inline-flex;
-  margin-left: auto;
-}
-
-.sell-strategy__chevron {
-  transition: transform 0.2s;
-}
-
-.sell-strategy__chevron--open {
-  transform: rotate(180deg);
-}
-
-/* ── Expanded details ── */
-
-.sell-strategy__details {
-  padding: 0 16px 12px;
-  border-top: 1px solid var(--card-border);
-}
-
-.sell-strategy__details-pattern {
+.sell-strategy__note {
   padding-top: 10px;
   font-size: 11px;
   color: var(--text-secondary);
-}
-
-/* Each score part: its label, points and reasons */
-.sell-strategy__parts {
-  display: grid;
-  grid-template-columns: max-content max-content 1fr;
-  gap: 6px 12px;
-  padding-top: 8px;
-  align-items: baseline;
-}
-
-.sell-strategy__part {
-  display: contents;
-}
-
-.sell-strategy__part-reasons {
-  font-size: 12px;
-  color: var(--text-secondary);
-  line-height: 1.4;
-}
-
-.sell-strategy__breakdown-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--text-secondary);
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.sell-strategy__breakdown-value {
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.sell-strategy__breakdown-value--active {
-  color: var(--text-primary);
-}
-
-.sell-strategy__breakdown-value--zero {
-  color: var(--text-secondary);
-  opacity: 0.4;
 }
 
 /* ── Sell button ── */
@@ -574,21 +303,4 @@
   background: rgba(var(--profit-light-rgb), 0.2);
   color: var(--profit-light);
 }
-
-.sell-strategy__sell-btn--pe {
-  background: rgba(var(--loss-light-rgb), 0.2);
-  color: var(--loss-light);
-}
-
-.sell-strategy__sell-btn--straddle {
-  background: rgba(var(--warn-rgb), 0.2);
-  color: var(--warn);
-}
-
-.sell-strategy__sell-btn--strangle {
-  background: rgba(var(--violet-light-rgb), 0.2);
-  color: var(--violet-light);
-}
-
-/* ── Info panel ── */
 
