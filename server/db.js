@@ -134,6 +134,7 @@ export {
   getNewestOiSnapshotTimestamp,
   getOiSnapshotAt,
   getOiSnapshotTokensBetween,
+  getOptionPointsSince,
   getTodayOiSeries,
   getTodayOiSnapshots,
   getTodayOiSnapshotTokens,

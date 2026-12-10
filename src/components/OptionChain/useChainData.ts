@@ -57,7 +57,7 @@ export function useSymbolChoice(symbolOptions: { value: string; label: string }[
 }
 
 /**
- * The chain around its ATM (the strike nearest the spot, shared with the trade engine's Option Analyzer setups),
+ * The chain around its ATM (the strike nearest the spot, shared with the trade engine's Expiry call sell strategy),
  * with the prices, OI, volumes and previous closes of its options and the spot: from live ticks while the market is
  * open (re-subscribing only when the token set changes), else from quotes around the ATM. The spot's previous close is forgotten when `resetKey` changes (a new symbol).
  */

@@ -22,7 +22,8 @@
  * To add a strategy, add its file here and put it in STRATEGIES; the engine,
  * the settings page and the stored config pick it up from this list.
  */
-import { optionAnalyzerSetups } from './optionAnalyzerSetups.js';
+import { levelTradesStrategy } from './levelTrades.js';
+import { expiryCallSellStrategy } from './expiryCallSell.js';
 
 /**
  * A signal: what to trade and why. `setup` names the pattern it traded (e.g.
@@ -45,23 +46,24 @@ import { optionAnalyzerSetups } from './optionAnalyzerSetups.js';
 
 /**
  * @template [P=any]  what prepare hands to select
+ * @template [I=any]  what prepare works from: StrategyInput, or what the strategy loads itself
  * @typedef {StrategyInfo & {
  *   start: (ctx: import('../../pluginHost/host.js').PluginContext) => unknown,
  *   stop?: () => unknown,
- *   prepare: (input: StrategyInput) => P,
+ *   prepare: (input: I) => P,
  *   select: (prepared: P, params: Record<string, any>, user: { allows: (signal: Signal) => boolean }) => Signal[],
  * }} Strategy
  */
 
 /** Every strategy, in the order they start. @type {Strategy[]} */
-export const STRATEGIES = [optionAnalyzerSetups];
+export const STRATEGIES = [expiryCallSellStrategy, levelTradesStrategy];
 
-/** A strategy id's member name: 'option-analyzer-setups' → 'OptionAnalyzerSetups'. */
+/** A strategy id's member name: 'expiry-call-sell' → 'ExpiryCallSell'. */
 export const strategyMemberName = (/** @type {string} */ id) =>
   id.split('-').map((word) => word.charAt(0).toUpperCase() + word.slice(1)).join('');
 
 /**
- * Every strategy's id by member name, like an enum (`StrategyId.OptionAnalyzerSetups`), so code names a strategy
+ * Every strategy's id by member name, like an enum (`StrategyId.ExpiryCallSell`), so code names a strategy
  * instead of typing its id. Built from the list: a strategy added there is a member here.
  * @param {Strategy[]} strategies
  * @returns {Readonly<Record<string, string>>}

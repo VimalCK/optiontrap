@@ -134,9 +134,9 @@ instrument tokens in conditions, lookups, keys, defaults, maps, URLs, SQL filter
     parameter with `enumFromParam`, which also accepts links saved in the old lower-case spelling.
   - Plug-in ids (entry/exit rules, engine services) are not central enums: each plug-in exports its own id
     constant (`TARGET_RULE_ID`), and callers import it. Stored rule and strategy ids never change.
-  - Strategy ids: a strategy states its own id once (`id: 'option-analyzer-setups'`); everywhere else names it through
+  - Strategy ids: a strategy states its own id once (`id: 'expiry-call-sell'`); everywhere else names it through
     `StrategyId` (`server/tradeEngine/strategies/index.js`), built from `STRATEGIES` with the id in PascalCase as the member
-    (`StrategyId.OptionAnalyzerSetups`). The enum guard checks it like the other enums.
+    (`StrategyId.ExpiryCallSell`). The enum guard checks it like the other enums.
 - **CSS classes stay lower-case:** a class modifier built from a value lower-cases it: `badge--${tone.toLowerCase()}`.
 - Code names the member, never the value: `OrderStatus.Open`, not `'Open'`. This holds everywhere the app runs:
   - SQL in JS: `${sqlEnum(OrderStatus.Open)}` (`server/sql.js`); Postgres still gets a literal, so partial indexes match.
@@ -374,11 +374,18 @@ instrument tokens in conditions, lookups, keys, defaults, maps, URLs, SQL filter
   arrows and signal strip compare live OI and prices with the row 5 minutes back (`GET /api/oi-snapshots/:timestamp`);
   when those rows lack a symbol (the admin logged in late, a stock just opened) the job fills just those 5 minutes from
   Kite's 1-minute candles. The tooltip's OI pattern line has a point every 5 minutes (`GET /api/oi-series/:instrumentToken`).
-  The Strategy card and its strategy still read only the rows on a 10-minute mark (`db/oiSnapshots.js`). OI history is fetched after close.
-- The Strategy card (`src/components/SellStrategy/`) is the source of truth for the Option Analyzer setups strategy: it shows
-  one signal, the expiry call sell (`shared/optionAnalysis/expiryCallSell.js`): on an underlying's expiry day, sell the call
-  priced nearest 0.075% of spot at the day's first 10-minute snapshot, stop at 2.5× the entry, else hold to the close.
-  The automation trades exactly what the card shows, from the same code; change the card's logic there, never in the strategy.
+  The expiry call sell and its strategy still read only the rows on a 10-minute mark (`db/oiSnapshots.js`). OI history is fetched after close.
+- The Strategy card (`src/components/SellStrategy/`) is the source of truth for the strategies: the automation trades exactly
+  what the card shows, from the same code; change the card's logic there, never in a strategy. It shows two signals:
+  - The expiry call sell (`shared/optionAnalysis/expiryCallSell.js`, the Expiry call sell strategy): on an underlying's
+    expiry day, sell the call priced nearest 0.075% of spot at the day's first 10-minute snapshot, stop at 2.5× the entry,
+    else hold to the close.
+  - Level trades (`shared/optionAnalysis/levelTrades.js`, the Level trades strategy), on the always-snapshot indices: buy the
+    ATM call or put when the index bounces off a level it used before (yesterday's high, low, close, the opening range, an
+    earlier low or high) after the future's volume and OI dried up, or breaks one on heavy future volume with new OI.
+    `server/levelTrades.js` works it out once a minute (Kite 1-minute candles for the index and its future, the ATM options
+    from the minute OI snapshots) for both the card (`GET /api/level-trades?underlying=`) and the strategy. Its exits are the
+    user's Stop-loss / Target exit rules and the session square-off.
   Nightly jobs and the instrument sync run at 08:30 IST.
 - Automation: `shared/automation.js` defines trade kinds, sides, horizons (positional later),
   execution modes (live later) and the lifecycle selected → validated → executed → closed (`canMoveTo`: no skipping
@@ -408,6 +415,6 @@ instrument tokens in conditions, lookups, keys, defaults, maps, URLs, SQL filter
     general and the strategy's entry rules *before anything is saved* (a refused signal is only logged: entry rules decide
     whether to enter, they don't make trade records), then placed as an auto order (`orders.placeAuto`): a market order filled at
     the bid / ask, or a limit order. Each strategy keeps its own position in an instrument (`positions.strategy_id` is in
-    the merge key) and exits only its own lots; the Positions page shows the legs combined, as the broker nets them. The first strategy, Option Analyzer setups, checks for a new OI snapshot every 30 s
+    the merge key) and exits only its own lots; the Positions page shows the legs combined, as the broker nets them. The first strategy, Expiry call sell, checks for a new OI snapshot every 30 s
     (the latest one at the open is marked seen, so a restart doesn't trade it again) and trades the Strategy card's
     signal from the day's first snapshot only, by the same code (`shared/optionAnalysis/expiryCallSell.js`).

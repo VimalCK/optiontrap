@@ -37,7 +37,7 @@ describe('algoTradingSwitch', () => {
     await setAutomationEnabled(false);
     expect(algoTradingSwitch.current()).toBe(false);
     serverReplies(200, { status: 'ok', data: { enabled: true } });
-    await setStrategyActive('option-analyzer-setups', true);
+    await setStrategyActive('expiry-call-sell', true);
     expect(algoTradingSwitch.current()).toBe(true);
     expect(listener).toHaveBeenCalledTimes(2);
     unsubscribe();
@@ -48,18 +48,18 @@ describe('setStrategyActive', () => {
   it('patches only that strategy\'s switch', async () => {
     const fetchMock = serverReplies(200, { status: 'ok', data: { enabled: true } });
 
-    await setStrategyActive('option-analyzer-setups', false);
+    await setStrategyActive('expiry-call-sell', false);
 
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('/api/automation/strategies/option-analyzer-setups');
+    expect(url).toBe('/api/automation/strategies/expiry-call-sell');
     expect(init.method).toBe('PATCH');
     expect(JSON.parse(String(init.body))).toEqual({ active: false });
   });
 
   it("rejects with the server's reason, e.g. a value the strategy needs is unset", async () => {
-    serverReplies(400, { status: 'error', message: 'Option Analyzer setups: set Min score to make it active' });
-    const err = await setStrategyActive('option-analyzer-setups', true).catch((e: unknown) => e);
-    expect((err as ApiError).message).toBe('Option Analyzer setups: set Min score to make it active');
+    serverReplies(400, { status: 'error', message: 'Expiry call sell: set Min score to make it active' });
+    const err = await setStrategyActive('expiry-call-sell', true).catch((e: unknown) => e);
+    expect((err as ApiError).message).toBe('Expiry call sell: set Min score to make it active');
   });
 });
 

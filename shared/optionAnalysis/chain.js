@@ -1,6 +1,6 @@
 /**
  * Option chain shape and windowing, shared by the Option Analyzer (browser)
- * and the trade engine's Option Analyzer setups strategy (server), so both
+ * and the trade engine's Expiry call sell strategy (server), so both
  * look at the same strikes: the chain of one expiry, ATM as the strike
  * closest to spot, and the ±15 strikes around it that the analyzer shows.
  */

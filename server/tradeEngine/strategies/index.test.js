@@ -3,8 +3,8 @@ import { STRATEGIES, StrategyId, strategyIds, strategyMemberName } from './index
 
 describe('StrategyId', () => {
   it('names each strategy by its id in PascalCase', () => {
-    expect(strategyMemberName('option-analyzer-setups')).toBe('OptionAnalyzerSetups');
-    expect(StrategyId.OptionAnalyzerSetups).toBe('option-analyzer-setups');
+    expect(strategyMemberName('expiry-call-sell')).toBe('ExpiryCallSell');
+    expect(StrategyId.ExpiryCallSell).toBe('expiry-call-sell');
   });
 
   it('has a member for every strategy in the list, and nothing else', () => {

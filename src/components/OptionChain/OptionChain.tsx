@@ -259,6 +259,7 @@ const OptionChain: React.FC = () => {
             mode={strategyMode}
             onModeChange={setStrategyMode}
             flowByToken={flowByToken}
+            levelIndex={underlying?.isIndex && underlying.alwaysSnapshot ? underlying.name : null}
           />
         </div>
       )}

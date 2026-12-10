@@ -14,6 +14,9 @@ import type { ToastColorId } from '@/utils/uiEnums';
 import StrategySummaryBar from './StrategySummaryBar';
 import StrategyModeToggle from './StrategyModeToggle';
 import ExpirySignal from './ExpirySignal';
+import LevelSignal from './LevelSignal';
+import { useLevelTrades } from './useLevelTrades';
+import { useAbortSignal } from '@/hooks/useAbortSignal';
 
 interface SellStrategyProps {
   chain: OptionChainRow[];
@@ -34,6 +37,8 @@ interface SellStrategyProps {
   onModeChange: (mode: StrategyModeId) => void;
   /** IV-based flow per option token, shown in the trap analyzer. */
   flowByToken?: Map<number, FlowReading>;
+  /** The index whose level trades the card shows (the ones the Level trades strategy trades), or null. */
+  levelIndex: string | null;
 }
 
 const SellStrategy: React.FC<SellStrategyProps> = ({
@@ -53,7 +58,10 @@ const SellStrategy: React.FC<SellStrategyProps> = ({
   mode,
   onModeChange,
   flowByToken,
+  levelIndex,
 }) => {
+  const abortSignal = useAbortSignal();
+  const levelTrades = useLevelTrades(levelIndex, abortSignal);
   const maxPain = useMemo(() => calculateMaxPain(chain, oiData), [chain, oiData]);
   const pcr = useMemo(() => calculatePCR(chain, oiData), [chain, oiData]);
   const expectedMove = useMemo(() => calculateExpectedMove(chain, atmStrike ?? 0, livePrices), [chain, atmStrike, livePrices]);
@@ -91,15 +99,28 @@ const SellStrategy: React.FC<SellStrategyProps> = ({
           flowByToken={flowByToken}
         />
       ) : (
-        <ExpirySignal
-          signal={signal}
-          expiryDay={expiryDay}
-          expiry={expiry}
-          chain={expiryChain}
-          livePrices={livePrices}
-          orderMode={orderMode}
-          onToast={onToast}
-        />
+        <>
+          <ExpirySignal
+            signal={signal}
+            expiryDay={expiryDay}
+            expiry={expiry}
+            chain={expiryChain}
+            livePrices={livePrices}
+            orderMode={orderMode}
+            onToast={onToast}
+          />
+          {levelIndex && (
+            <LevelSignal
+              state={levelTrades.state}
+              error={levelTrades.error}
+              chain={expiryChain}
+              expiry={expiry}
+              livePrices={livePrices}
+              orderMode={orderMode}
+              onToast={onToast}
+            />
+          )}
+        </>
       )}
     </div>
   );

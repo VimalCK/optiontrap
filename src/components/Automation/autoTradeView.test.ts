@@ -9,7 +9,7 @@ import { Horizon, InstrumentType, LifecycleStage, Side } from '../../../shared/t
 import { Tone } from '@/utils/uiEnums';
 
 const at = '2026-11-06T07:00:29.000Z'; // Fri 12:30 IST
-const selected = { stage: 'Selected' as const, at, detail: { strategyId: 'option-analyzer-setups', reason: 'Wall Defense · score 62 · POP 54%' } };
+const selected = { stage: 'Selected' as const, at, detail: { strategyId: 'expiry-call-sell', reason: 'Wall Defense · score 62 · POP 54%' } };
 const trade: AutoTrade = {
   id: 't1', horizon: Horizon.Intraday, kind: 'IndexOption', mode: 'Paper', tradingsymbol: 'BANKNIFTY26NOV58000PE',
   instrumentToken: 1, instrumentType: 'PE', side: 'SELL', quantity: 30, stage: 'Executed', reason: null,
@@ -76,7 +76,7 @@ describe('horizonLabel', () => {
 
 describe('eventSummary', () => {
   it('says each stage in plain words, not the stored JSON', () => {
-    expect(eventSummary(selected, trade, TEST_STRATEGIES)).toBe('Option Analyzer setups · Wall Defense · score 62 · POP 54%');
+    expect(eventSummary(selected, trade, TEST_STRATEGIES)).toBe('Expiry call sell · Wall Defense · score 62 · POP 54%');
     expect(eventSummary({ stage: 'Validated', at, detail: {} }, trade, TEST_STRATEGIES)).toBe("Passed the strategy's settings and every active entry rule");
     expect(eventSummary({ stage: 'Executed', at, detail: { entryPrice: 731.9 } }, trade, TEST_STRATEGIES)).toBe('Opened a paper position at ₹731.90');
     expect(eventSummary({ stage: 'Closed', at, detail: { exitPrice: 700, ruleId: 'target', reason: 'Target hit (4%)' } }, trade, TEST_STRATEGIES))

@@ -141,6 +141,24 @@ export async function getTodayOiSeries(token, stepMinutes) {
 }
 
 /**
+ * Some options' last price and OI in each minute row from `fromMs` on, oldest first (the level trades' option turns):
+ * read by the unique index on timestamp over that range.
+ * @param {string[]} tokens
+ * @param {number} fromMs
+ * @returns {Promise<{ timestamp: number, token: string, price: number, oi: number }[]>}
+ */
+export async function getOptionPointsSince(tokens, fromMs) {
+  const result = await rows(
+    `SELECT s.timestamp, t.token, (s.prices::jsonb ->> t.token)::numeric AS price, (s.data::jsonb ->> t.token)::numeric AS oi
+     FROM oi_snapshots s CROSS JOIN unnest($2::text[]) AS t(token)
+     WHERE s.timestamp >= $1 AND s.data::jsonb ? t.token AND s.prices::jsonb ? t.token
+     ORDER BY s.timestamp`,
+    [fromMs, tokens],
+  );
+  return result.map((row) => ({ timestamp: Number(row.timestamp), token: row.token, price: Number(row.price), oi: Number(row.oi) }));
+}
+
+/**
  * One minute's snapshot (its OI and prices by token), or null when there is none: what the OI chart's arrows and
  * signal strip compare live data with. Served by the unique index on timestamp.
  * @param {number} timestamp  the minute's start (epoch ms)

@@ -1,5 +1,5 @@
 /**
- * Option Analyzer setups: a trade engine strategy that trades the Option Analyzer's Strategy card signal, from the
+ * Expiry call sell: a trade engine strategy that trades the Option Analyzer's Strategy card expiry signal, from the
  * same code (shared/optionAnalysis/expiryCallSell.js): on an underlying's expiry day, sell the call the card names.
  *
  * It runs itself on the market clock: every SNAPSHOT_CHECK_MS in market hours it looks for an OI snapshot newer than
@@ -60,17 +60,18 @@ export function underlyingSetups(underlying, options, { now, snapshots }) {
  *   loadInstruments?: typeof getOrFetchInstruments,
  *   clock?: () => Date,
  * }} [deps]
- * @returns {import('./index.js').Strategy<Setup[]>}
+ * @returns {import('./index.js').Strategy<Setup[], StrategyInput>}
  */
-export const createOptionAnalyzerSetups = ({
+export const createExpiryCallSellStrategy = ({
   db = { getLatestOiSnapshotTimestamp, getTodayOiSnapshots, getUnderlyings },
   findKiteSession = findWorkingAdminSession,
   loadInstruments = getOrFetchInstruments,
   clock = () => new Date(),
 } = {}) => ({
-  // Stored in users' settings and trade records, so it never changes. Code elsewhere names it StrategyId.OptionAnalyzerSetups.
-  id: 'option-analyzer-setups',
-  label: 'Option Analyzer setups',
+  // Stored in users' settings and trade records: changing it takes a migration (008 renamed option-analyzer-setups to it).
+  // Code elsewhere names it StrategyId.ExpiryCallSell.
+  id: 'expiry-call-sell',
+  label: 'Expiry call sell',
   description: 'On an underlying\'s expiry day, at the day\'s first OI snapshot, sells the call the Strategy card names: the one priced nearest 0.075% of spot (about ₹20 with spot at 26,000). Set a Stop-loss exit rule for its stop (1.5× the premium, ₹30 on ₹20); the session square-off closes it at the end of the day.',
   params: [],
 
@@ -119,4 +120,4 @@ export const createOptionAnalyzerSetups = ({
 });
 
 /** The strategy the engine runs. */
-export const optionAnalyzerSetups = createOptionAnalyzerSetups();
+export const expiryCallSellStrategy = createExpiryCallSellStrategy();

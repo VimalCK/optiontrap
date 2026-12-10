@@ -1,11 +1,13 @@
 import { describe, it, expect, vi } from 'vitest';
 
 // Keep the real database, Kite session lookup and instrument list out of the default dependencies.
-vi.mock('../../db.js', () => ({ getLatestOiSnapshotTimestamp: vi.fn(), getTodayOiSnapshots: vi.fn(), getUnderlyings: vi.fn() }));
+vi.mock('../../db.js', () => ({
+  getLatestOiSnapshotTimestamp: vi.fn(), getTodayOiSnapshots: vi.fn(), getUnderlyings: vi.fn(), getUnderlying: vi.fn(), getOptionPointsSince: vi.fn(),
+}));
 vi.mock('../../oiHistoryJob.js', () => ({ findWorkingAdminSession: vi.fn() }));
 vi.mock('../../instruments.js', () => ({ getOrFetchInstruments: vi.fn() }));
 
-const { createOptionAnalyzerSetups, optionAnalyzerSetups, underlyingSetups } = await import('./optionAnalyzerSetups.js');
+const { createExpiryCallSellStrategy, expiryCallSellStrategy, underlyingSetups } = await import('./expiryCallSell.js');
 const { StrategyId } = await import('./index.js');
 const { SetupPattern } = await import('../../../shared/analysisEnums.js');
 const { defaultAutomationConfig, withStrategyActive } = await import('../../../shared/automation.js');
@@ -62,19 +64,19 @@ describe('underlyingSetups', () => {
   });
 });
 
-describe('optionAnalyzerSetups', () => {
+describe('expiryCallSellStrategy', () => {
   const prepared = [
     { underlying: 'X', instrumentToken: 1, side: 'SELL', setup: SetupPattern.ExpiryCallSell, reason: 'X 1' },
     { underlying: 'Y', instrumentToken: 4, side: 'SELL', setup: SetupPattern.ExpiryCallSell, reason: 'Y 4' },
   ];
 
   it('gives every signal it can place for the user, with just the instrument, side, reason and setup', () => {
-    expect(optionAnalyzerSetups.select(prepared, {}, { allows: (s) => s.instrumentToken !== 4 }))
+    expect(expiryCallSellStrategy.select(prepared, {}, { allows: (s) => s.instrumentToken !== 4 }))
       .toEqual([{ instrumentToken: 1, side: 'SELL', reason: 'X 1', setup: SetupPattern.ExpiryCallSell }]);
   });
 
   it('prepares the signal for each snapshotted underlying with options', () => {
-    const setups = optionAnalyzerSetups.prepare({
+    const setups = expiryCallSellStrategy.prepare({
       ...input,
       underlyings: [...input.underlyings, { name: 'NO-OPTIONS', instrumentToken: 77, isIndex: false }, { name: 'X2', instrumentToken: null, isIndex: false }],
     });
@@ -83,7 +85,7 @@ describe('optionAnalyzerSetups', () => {
   });
 });
 
-describe('optionAnalyzerSetups running on the market clock', () => {
+describe('expiryCallSellStrategy running on the market clock', () => {
   const ADMIN_KITE = { apiKey: 'key', accessToken: 'token' };
 
   /** A strategy on a fake market clock and signals service, with the latest snapshot time to change. */
@@ -95,7 +97,7 @@ describe('optionAnalyzerSetups running on the market clock', () => {
       getUnderlyings: vi.fn(async () => input.underlyings),
     };
     const loadInstruments = vi.fn(async () => options);
-    const strategy = createOptionAnalyzerSetups({ db, findKiteSession: async () => kite, loadInstruments, clock: () => NOON });
+    const strategy = createExpiryCallSellStrategy({ db, findKiteSession: async () => kite, loadInstruments, clock: () => NOON });
     const handlers = { open: [], every: [] };
     const submit = vi.fn(async () => {});
     const logs = [];
@@ -130,7 +132,7 @@ describe('optionAnalyzerSetups running on the market clock', () => {
     await run.check();
     await run.check();
     expect(run.submit).toHaveBeenCalledTimes(1);
-    expect(run.submit).toHaveBeenCalledWith(StrategyId.OptionAnalyzerSetups, optionAnalyzerSetups.prepare(input));
+    expect(run.submit).toHaveBeenCalledWith(StrategyId.ExpiryCallSell, expiryCallSellStrategy.prepare(input));
     expect(run.loadInstruments).toHaveBeenCalledWith('key', 'token');
   });
 
@@ -152,10 +154,10 @@ describe('optionAnalyzerSetups running on the market clock', () => {
   });
 });
 
-describe('optionAnalyzerSetups defaults', () => {
+describe('expiryCallSellStrategy defaults', () => {
   it('has no settings of its own, so the strategy can be switched on straight away', () => {
-    const config = defaultAutomationConfig([optionAnalyzerSetups]);
-    expect(config.strategies[optionAnalyzerSetups.id].params).toEqual({});
-    expect(withStrategyActive(config, optionAnalyzerSetups, true).config?.strategies[optionAnalyzerSetups.id].active).toBe(true);
+    const config = defaultAutomationConfig([expiryCallSellStrategy]);
+    expect(config.strategies[expiryCallSellStrategy.id].params).toEqual({});
+    expect(withStrategyActive(config, expiryCallSellStrategy, true).config?.strategies[expiryCallSellStrategy.id].active).toBe(true);
   });
 });

@@ -23,8 +23,8 @@ describe('tradeEngineHealth', () => {
   });
 
   it('fails when a plug-in could not start', () => {
-    const failedStart = plugin('option-analyzer-setups', null, { kind: 'Strategy', state: 'Failed', error: 'boom' });
-    expect(tradeEngineHealth(engine(plugin('a', pass('ok')), failedStart))).toEqual({ status: 'Fail', output: 'option-analyzer-setups could not start · boom', time: null });
+    const failedStart = plugin('expiry-call-sell', null, { kind: 'Strategy', state: 'Failed', error: 'boom' });
+    expect(tradeEngineHealth(engine(plugin('a', pass('ok')), failedStart))).toEqual({ status: 'Fail', output: 'expiry-call-sell could not start · boom', time: null });
   });
 
   it("reports a plug-in's own failing check as the engine's, before a handler error", () => {

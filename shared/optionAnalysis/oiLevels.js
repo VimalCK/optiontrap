@@ -1,7 +1,7 @@
 /**
  * OI levels of an option chain: the OI + price signal at a strike, max pain,
  * PCR and OI walls. Shared by the Option Analyzer (browser: trap analysis,
- * edge scores, the Strategy card) and the Option Analyzer setups strategy
+ * edge scores, the Strategy card) and the Expiry call sell strategy
  * (server), so both read a chain the same way.
  */
 import { Bias, LevelSide, OiSignal, oiSignalLabel } from '../analysisEnums.js';

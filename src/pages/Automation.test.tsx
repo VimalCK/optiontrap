@@ -159,7 +159,7 @@ describe('TradeRow', () => {
       side: 'SELL', quantity: 65, stage: 'Executed', reason: null, entryPrice: 98.8, exitPrice: null, charges: null, positionId: 'p',
       createdAt: '2026-11-06T07:00:29.000Z', updatedAt: '2026-11-06T07:00:29.000Z',
       events: [
-        { stage: 'Selected', at: '2026-11-06T07:00:29.000Z', detail: { strategyId: 'option-analyzer-setups', reason: 'Wall Defense · score 53' } },
+        { stage: 'Selected', at: '2026-11-06T07:00:29.000Z', detail: { strategyId: 'expiry-call-sell', reason: 'Wall Defense · score 53' } },
         { stage: 'Executed', at: '2026-11-06T07:00:29.000Z', detail: { entryPrice: 98.8 } },
       ],
     };
@@ -167,7 +167,7 @@ describe('TradeRow', () => {
     expect(html).toContain('aria-label="Hide lifecycle"');
     expect(html).toContain('<span class="automation-trades__time">12:30</span>'); // 07:00 UTC
     expect(html).toContain('<time class="automation-timeline__time" dateTime="2026-11-06T07:00:29.000Z">12:30 PM</time>');
-    expect(html).toContain('<p class="automation-timeline__text">Option Analyzer setups · Wall Defense · score 53</p>');
+    expect(html).toContain('<p class="automation-timeline__text">Expiry call sell · Wall Defense · score 53</p>');
     expect(html).toContain('<p class="automation-timeline__text">Opened a paper position at ₹98.80</p>');
     expect(html).not.toContain('strategyId');
   });

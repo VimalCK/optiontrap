@@ -36,7 +36,7 @@ describe('labels', () => {
   });
 
   it('names strategies and setups, and the ones recorded without one', () => {
-    expect(strategyName('option-analyzer-setups', TEST_STRATEGIES)).toBe('Option Analyzer setups');
+    expect(strategyName('expiry-call-sell', TEST_STRATEGIES)).toBe('Expiry call sell');
     expect(strategyName('retired-strategy', TEST_STRATEGIES)).toBe('retired-strategy');
     expect(strategyName(null, TEST_STRATEGIES)).toBe('Unknown');
     expect(setupName('WallDefense')).toBe('Wall Defense');

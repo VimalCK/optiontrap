@@ -3,6 +3,7 @@ import { authRoutes } from './auth.js';
 import { automationRoutes } from './automation.js';
 import { feedbackRoutes } from './feedback.js';
 import { instrumentRoutes } from './instruments.js';
+import { levelTradeRoutes } from './levelTrades.js';
 import { oiHistoryRoutes } from './oiHistory.js';
 import { oiSnapshotRoutes } from './oiSnapshots.js';
 import { orderRoutes } from './orders.js';
@@ -27,6 +28,7 @@ export const ROUTERS = [
   positionRoutes,
   orderRoutes,
   oiSnapshotRoutes,
+  levelTradeRoutes,
   oiHistoryRoutes,
   stockRoutes,
   replayRoutes,

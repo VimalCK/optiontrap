@@ -1,9 +1,8 @@
 import React, { useCallback } from 'react';
 import type { OptionChainRow } from '@/services/optionChain';
-import { tradeErrorMessage } from '@/services/positions';
-import { placeMarketTrade, placedOrderMessage, placedOrderRefused } from '@/services/orders';
 import { formatCalendarDate } from '@/utils/marketStatus';
-import { ToastColor, type ToastColorId } from '@/utils/uiEnums';
+import type { ToastColorId } from '@/utils/uiEnums';
+import { placeSignalTrade } from './placeSignalTrade';
 import { Horizon, OptionType, Side, TradingMode, type TradingModeId } from '../../../shared/tradeEnums.js';
 import { STOP_MULTIPLE, type ExpiryCallSell } from '../../../shared/optionAnalysis/expiryCallSell.js';
 
@@ -40,23 +39,18 @@ const ExpirySignal: React.FC<ExpirySignalProps> = ({ signal, expiryDay, expiry, 
     if (!signal) return;
     const instrument = chain.find((row) => row.strike === signal.strike)?.ce;
     if (!instrument) return;
-    try {
-      const placed = await placeMarketTrade({
-        tradingsymbol: instrument.tradingsymbol,
-        instrumentToken: instrument.instrumentToken,
-        strike: signal.strike,
-        optionType: OptionType.CE,
-        side: Side.SELL,
-        quantity: instrument.lotSize,
-        expiry,
-        horizon: Horizon.Intraday,
-        note: `Expiry call sell · entry ${rupees(signal.entry)} at ${signal.entryTimeLabel}`,
-        stopLossPrice: Number(signal.stop.toFixed(2)),
-      });
-      onToast(placedOrderMessage(placed, `${Side.SELL} ${signal.strike}CE`), placedOrderRefused(placed) ? ToastColor.Red : ToastColor.Green);
-    } catch (err) {
-      onToast(tradeErrorMessage(err), ToastColor.Red);
-    }
+    await placeSignalTrade({
+      tradingsymbol: instrument.tradingsymbol,
+      instrumentToken: instrument.instrumentToken,
+      strike: signal.strike,
+      optionType: OptionType.CE,
+      side: Side.SELL,
+      quantity: instrument.lotSize,
+      expiry,
+      horizon: Horizon.Intraday,
+      note: `Expiry call sell · entry ${rupees(signal.entry)} at ${signal.entryTimeLabel}`,
+      stopLossPrice: Number(signal.stop.toFixed(2)),
+    }, `${Side.SELL} ${signal.strike}CE`, onToast);
   }, [signal, chain, expiry, onToast]);
 
   if (!signal) return <div className="sell-strategy__empty">{noSignalText(expiryDay, expiry)}</div>;

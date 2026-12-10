@@ -1,5 +1,5 @@
 /**
- * The Strategy card's signal, which the trade engine's Option Analyzer setups strategy trades: on an underlying's
+ * The Strategy card's signal, which the trade engine's Expiry call sell strategy trades: on an underlying's
  * expiry day, sell the expiring call whose price at the day's first OI snapshot is nearest TARGET_PREMIUM_OF_SPOT of
  * the spot, exit if its price reaches STOP_MULTIPLE times the entry, else hold it to the close.
  * Backtested on NSE bhavcopies (1,061 index expiries 2019–2026, sold at the open): 78% of trades in profit after

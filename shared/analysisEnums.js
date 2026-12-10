@@ -143,8 +143,8 @@ const DAY_LEANS = /** @type {{ id: DayLeanId, label: string }[]} */ ([
 export const dayLeanLabel = labelFrom(DAY_LEANS);
 
 /**
- * The setup an automated trade came from, stored with it (algo_trades.setup): the Strategy card's expiry call sell,
- * or, for trades before it, the pattern that scored most in the old scored setups.
+ * The setup an automated trade came from, stored with it (algo_trades.setup): a Strategy card signal (the expiry call
+ * sell, a level bounce or break), or, for trades before them, the pattern that scored most in the old scored setups.
  */
 export const SetupPattern = Object.freeze({
   Pinning: 'Pinning',
@@ -161,6 +161,8 @@ export const SetupPattern = Object.freeze({
   RiskReward: 'RiskReward',
   Mixed: 'Mixed',
   ExpiryCallSell: 'ExpiryCallSell',
+  LevelBounce: 'LevelBounce',
+  LevelBreak: 'LevelBreak',
 });
 
 /** @typedef {typeof SetupPattern[keyof typeof SetupPattern]} SetupPatternId */
@@ -180,9 +182,36 @@ const SETUP_PATTERNS = /** @type {{ id: SetupPatternId, label: string }[]} */ ([
   { id: SetupPattern.RiskReward, label: 'Risk/Reward' },
   { id: SetupPattern.Mixed, label: 'Mixed' },
   { id: SetupPattern.ExpiryCallSell, label: 'Expiry call sell' },
+  { id: SetupPattern.LevelBounce, label: 'Level bounce' },
+  { id: SetupPattern.LevelBreak, label: 'Level break' },
 ]);
 
 export const setupPatternLabel = labelFrom(SETUP_PATTERNS);
+
+/** Where a level trade's level comes from: the previous day, today's first minutes, or a low or high made earlier today. */
+export const LevelSource = Object.freeze({
+  PreviousHigh: 'PreviousHigh',
+  PreviousLow: 'PreviousLow',
+  PreviousClose: 'PreviousClose',
+  OpeningHigh: 'OpeningHigh',
+  OpeningLow: 'OpeningLow',
+  EarlierHigh: 'EarlierHigh',
+  EarlierLow: 'EarlierLow',
+});
+
+/** @typedef {typeof LevelSource[keyof typeof LevelSource]} LevelSourceId */
+
+const LEVEL_SOURCES = /** @type {{ id: LevelSourceId, label: string }[]} */ ([
+  { id: LevelSource.PreviousHigh, label: "Yesterday's high" },
+  { id: LevelSource.PreviousLow, label: "Yesterday's low" },
+  { id: LevelSource.PreviousClose, label: "Yesterday's close" },
+  { id: LevelSource.OpeningHigh, label: 'Opening high' },
+  { id: LevelSource.OpeningLow, label: 'Opening low' },
+  { id: LevelSource.EarlierHigh, label: 'Earlier high' },
+  { id: LevelSource.EarlierLow, label: 'Earlier low' },
+]);
+
+export const levelSourceLabel = labelFrom(LEVEL_SOURCES);
 
 /** Whether a position at a strike looks trapped (trap analysis). */
 export const TrapVerdict = Object.freeze({ Safe: 'Safe', Caution: 'Caution', LikelyTrapped: 'LikelyTrapped' });

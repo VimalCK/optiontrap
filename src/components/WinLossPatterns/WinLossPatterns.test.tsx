@@ -16,7 +16,7 @@ const group = <K,>(key: K, pnl: number, extra: Partial<ResultGroup<K>> = {}): Re
 const results: AutoTradeResults = {
   summary: group(null, 500, { trades: 3, wins: 2, grossProfit: 2000 }),
   maxDrawdown: 1500,
-  byStrategy: [group('option-analyzer-setups', 500)],
+  byStrategy: [group('expiry-call-sell', 500)],
   bySetup: [group('Long call', 1500), group('Bull put', -1000)],
   byExitRule: [group('target', 1500), group(null, 500), group('stop-loss', -1500)],
   byEntrySlot: [group(570, 0), group(810, 500)],
@@ -43,7 +43,7 @@ describe('ResultsView', () => {
   });
 
   it('names each group plainly, with its P&L in profit or loss colour', () => {
-    expect(cells('Option Analyzer setups')).toContain('+500.00');
+    expect(cells('Expiry call sell')).toContain('+500.00');
     expect(cells('Bull put')).toContain('<td class="winloss--loss">-1,000.00</td>');
     expect(cells('Exited manually')).toContain('<td class="winloss--profit">+500.00</td>');
     expect(cells('Stop-loss')).toContain('50.0%');

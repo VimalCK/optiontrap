@@ -106,7 +106,7 @@ export const ExpirySignalGuide: React.FC = () => (
     <GuideGrid>
       <GuideSection title="On this tab" subtitle="What each part shows" wide>
         <GuideRows rows={[
-          { label: 'Entry', tone: GuideTone.Plain, rule: 'First snapshot', meaning: "The call's price at today's first OI snapshot: the price the Option Analyzer setups automation sells at." },
+          { label: 'Entry', tone: GuideTone.Plain, rule: 'First snapshot', meaning: "The call's price at today's first OI snapshot: the price the Expiry call sell automation sells at." },
           { label: 'Stop', tone: GuideTone.Plain, rule: `${STOP_MULTIPLE}× entry`, meaning: 'The price that ends the trade with a loss (₹20 → ₹50). The Sell button sets it as the stop-loss.' },
           { label: 'LTP', tone: GuideTone.Plain, rule: 'Last price', meaning: 'The last price, and whether the trade is still held or the stop was reached.' },
         ]} />

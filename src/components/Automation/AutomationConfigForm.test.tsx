@@ -29,10 +29,10 @@ describe('strategyState', () => {
 describe('AutomationConfigForm', () => {
   it('shows the strategy with whether it is on, its setting tiles, then Entry rules and Exit rules tabs', () => {
     const html = form(defaults());
-    expect(html).toContain('<h2 class="automation-strategy__name">Option Analyzer setups</h2>');
-    expect(html).toContain('aria-label="Option Analyzer setups off"');
+    expect(html).toContain('<h2 class="automation-strategy__name">Expiry call sell</h2>');
+    expect(html).toContain('aria-label="Expiry call sell off"');
     expect(html).toContain('Switch it on in Settings');
-    expect(toggle(html, 'Option Analyzer setups active')).toBe('');
+    expect(toggle(html, 'Expiry call sell active')).toBe('');
     const tiles = [...html.matchAll(/<div class="automation-tile" role="group" aria-label="([^"]+)"/g)].map((m) => m[1]);
     expect(tiles).toEqual(['Execution', 'Trades', 'Signal filters']);
     for (const label of ['Min score (of 100)', 'Min premium (₹)']) expect(html).toContain(label);
