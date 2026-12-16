@@ -7,10 +7,20 @@ import TradingViewLink from '@/components/TradingViewLink/TradingViewLink';
 import PositionInstrument from '@/components/PositionInstrument/PositionInstrument';
 import DayGroupRow, { useDayGroups } from '@/components/DayGroupRow/DayGroupRow';
 import { groupByMarketDay } from '@/utils/groupByMarketDay';
-import { istTimeLabel } from '@/utils/marketStatus';
+import { formatCalendarDate, istDateString, istTimeLabel } from '@/utils/marketStatus';
 import { paperPositionPnl, paperPositionsPnl } from './paperPnl';
 import { pnlTone } from './riskLabels';
 import { positionRows, type PositionRow } from './strategyLegs';
+
+/** When a position was entered and, once closed, exited (IST), with the exit's day when it isn't the entry's: the day's heading row gives only the entry's. */
+export function heldTimes({ entryTime, exited, exitTime }: Pick<Position, 'entryTime' | 'exited' | 'exitTime'>): string {
+  const entry = new Date(entryTime);
+  if (!exited || !exitTime) return istTimeLabel(entry);
+  const exit = new Date(exitTime);
+  const exitDay = istDateString(exit);
+  const day = exitDay === istDateString(entry) ? '' : `${formatCalendarDate(exitDay, { day: '2-digit', month: 'short' })} `;
+  return `${istTimeLabel(entry)} → ${day}${istTimeLabel(exit)}`;
+}
 
 const hasExitPrices = (pos: Position) => pos.targetPrice != null || pos.stopLossPrice != null;
 
@@ -53,8 +63,7 @@ const PaperPositionRow: React.FC<PaperPositionRowProps> = ({ pos, ltp, onExit, e
   return (
     <tr className={rowClass(pos, className)}>
       <td>
-        {/* The entry time only: the day is in the group's heading row. */}
-        <PositionInstrument instrument={pos} detail={istTimeLabel(new Date(pos.entryTime))}>
+        <PositionInstrument instrument={pos} detail={heldTimes(pos)}>
           <TradingViewLink symbol={pos.tradingsymbol} exchange={pos.exchange} />
         </PositionInstrument>
         {extra}

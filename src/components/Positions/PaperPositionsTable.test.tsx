@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { MemoryRouter } from 'react-router-dom';
-import PaperPositionsTable from './PaperPositionsTable';
+import PaperPositionsTable, { heldTimes } from './PaperPositionsTable';
+import { reloadedPositions } from './PaperPositions';
 import type { Position } from '@/services/positions';
 
 const position = (id: string, entryTime: string, extra: Partial<Position> = {}): Position => ({
@@ -12,6 +13,20 @@ const position = (id: string, entryTime: string, extra: Partial<Position> = {}):
 
 const dayHeadings = (markup: string) => [...markup.matchAll(/<tr class="day-group-row"><th[^>]*>([^<]+)<span[^>]*>([^<]+)<\/span><\/th><td[^>]*>([^<]+)</g)]
   .map(([, day, count, pnl]) => [day, count, pnl]);
+
+describe('reloadedPositions', () => {
+  const open = position('100', '2026-12-15T07:04:29.920Z', { exited: false, exitPrice: undefined, exitTime: undefined });
+
+  it('shows a position the automation exited since the last load', () => {
+    const exited = { ...open, exited: true, exitPrice: 958.15, exitTime: '2026-12-15T07:05:28.150Z' };
+    expect(reloadedPositions([open], [exited])).toEqual([exited]);
+  });
+
+  it('keeps the same list when nothing changed', () => {
+    const held = [open];
+    expect(reloadedPositions(held, [{ ...open }])).toBe(held);
+  });
+});
 
 describe('PaperPositionsTable', () => {
   it('groups positions by the IST day they were opened, newest first, so one opened yesterday and closed today sits under yesterday', () => {
@@ -32,6 +47,13 @@ describe('PaperPositionsTable', () => {
     const open = position('100', '2026-11-18T08:49:22.000Z', { exited: false, exitPrice: undefined }); // Wed 14:19 IST
     const markup = renderToStaticMarkup(<MemoryRouter><PaperPositionsTable positions={[open]} livePrices={new Map()} onExit={() => {}} /></MemoryRouter>);
     expect(markup).toContain('<span class="positions-table__labels"><span class="positions-table__detail">14:19</span>');
+  });
+
+  it('shows when a closed position was exited, so two trades in one strike are told apart', () => {
+    const entryTime = '2026-12-15T07:04:29.920Z'; // Tue 12:34 IST
+    expect(heldTimes({ entryTime, exited: true, exitTime: '2026-12-15T07:05:28.150Z' })).toBe('12:34 → 12:35');
+    expect(heldTimes({ entryTime, exited: true, exitTime: '2026-12-16T04:00:00.000Z' })).toBe('12:34 → 16 Dec 09:30');
+    expect(heldTimes({ entryTime, exited: false })).toBe('12:34');
   });
 
   it("shows an exited position's live LTP under its exit price, keeping its P&L at the exit", () => {

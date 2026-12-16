@@ -67,8 +67,8 @@ export interface ChargeBreakdown {
 /**
  * Open positions plus those exited today.
  */
-export async function getPositions(mode: TradingModeId = TradingMode.Paper): Promise<Position[]> {
-  return apiClient.get<Position[]>(`/api/positions?mode=${mode}`);
+export async function getPositions(mode: TradingModeId = TradingMode.Paper, signal?: AbortSignal): Promise<Position[]> {
+  return apiClient.get<Position[]>(`/api/positions?mode=${mode}`, { signal });
 }
 
 export interface ClosedPositionsFilter {

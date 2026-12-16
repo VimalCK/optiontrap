@@ -1,9 +1,10 @@
 /**
- * Orders fill on the server, so while any is open in market hours usePaperOrders
- * reloads the list every few seconds. The page runs the hook whichever tab is
- * showing, so fills reach the positions either way. Rules: shared/orders.js.
+ * Orders fill on the server, and the automation places its own there, so in
+ * market hours usePaperOrders reloads the list every few seconds. The page
+ * runs the hook whichever tab is showing, so fills reach the positions either
+ * way. Rules: shared/orders.js.
  */
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Badge from '@/components/Badge/Badge';
 import { MessageTone, Tone, type ToneId } from '@/utils/uiEnums';
@@ -15,11 +16,12 @@ import PositionInstrument from '@/components/PositionInstrument/PositionInstrume
 import ModifyOrderModal from '@/components/OrderModal/ModifyOrderModal';
 import { unmodifiableReason } from '@/components/OrderModal/orderTicket';
 import ToastStack from '@/components/Toast/ToastStack';
+import { useMarketRefresh } from '@/hooks/useMarketRefresh';
 import { useToasts } from '@/hooks/useToasts';
 import { cancelOrder, fetchOpenOrders, type PaperOrder } from '@/services/orders';
 import { tradeErrorMessage } from '@/services/positions';
 import { isAbortError } from '@/services/apiClient';
-import { istTimeLabel, isMarketLive } from '@/utils/marketStatus';
+import { istTimeLabel } from '@/utils/marketStatus';
 import { OrderStatus, TradeSource } from '../../../shared/tradeEnums.js';
 import '@/styles/positions.css';
 
@@ -123,9 +125,10 @@ export function usePaperOrders(onFilled: () => void): PaperOrderBook {
   const [error, setError] = useState<string | null>(null);
   const openBeforeRef = useRef<Set<string>>(new Set());
 
-  const load = useCallback(async (signal?: AbortSignal) => {
+  const load = useCallback(async (signal: AbortSignal) => {
     try {
       const next = await fetchOpenOrders(signal);
+      if (signal.aborted) return;
       const settled = settledSince(openBeforeRef.current, next);
       openBeforeRef.current = openIds(next);
       setOrders(next);
@@ -136,33 +139,16 @@ export function usePaperOrders(onFilled: () => void): PaperOrderBook {
     }
   }, [onFilled]);
 
-  useEffect(() => {
-    const controller = new AbortController();
-    load(controller.signal);
-    return () => controller.abort();
-  }, [load]);
-
-  const hasOpen = orders.some((o) => o.status === OrderStatus.Open);
-  useEffect(() => {
-    if (!hasOpen || !isMarketLive()) return;
-    const controller = new AbortController();
-    const timer = setInterval(() => load(controller.signal), ORDER_REFRESH_MS);
-    return () => {
-      clearInterval(timer);
-      controller.abort();
-    };
-  }, [hasOpen, load]);
+  const reload = useMarketRefresh(load, ORDER_REFRESH_MS);
 
   const cancel = async (id: string) => {
     try {
       await cancelOrder(id);
-      await load();
+      await reload();
     } catch (err) {
       setError(tradeErrorMessage(err, 'Failed to cancel order'));
     }
   };
-
-  const reload = useCallback(() => load(), [load]);
 
   return { orders, error, cancel, reload };
 }

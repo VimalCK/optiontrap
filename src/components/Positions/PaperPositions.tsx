@@ -1,6 +1,7 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import { getPositions, tradeErrorMessage, type Position } from '@/services/positions';
 import { exitPosition } from '@/services/orders';
+import { isAbortError } from '@/services/apiClient';
 import { computeRiskGroups } from '@/services/positionRisk';
 import PaperOrders, { pendingCount, pendingOrders, usePaperOrders } from '@/components/PaperOrders/PaperOrders';
 import { useLastPrices } from '@/hooks/useLastPrices';
@@ -8,6 +9,8 @@ import TabBar, { type TabBarItem } from '@/components/TabBar/TabBar';
 import Message from '@/components/Message/Message';
 import { ShimmerGroup, ShimmerTableRows } from '@/components/Shimmer/Shimmer';
 import { MessageTone, PaperTab, type PaperTabId } from '@/utils/uiEnums';
+import { useMarketRefresh } from '@/hooks/useMarketRefresh';
+import { TradingMode } from '../../../shared/tradeEnums.js';
 import PaperPositionsTable, { PAPER_POSITION_COLUMNS, PaperPositionsFrame } from './PaperPositionsTable';
 import PositionsTotal from './PositionsTotal';
 import RiskTable from './RiskTable';
@@ -35,19 +38,34 @@ export const paperTabs = (counts: PaperTabCounts | null): TabBarItem<PaperTabId>
 /** Placeholder rows in the positions table while the positions load. */
 const PLACEHOLDER_ROWS = 4;
 
+/** The automation enters and exits on the server without this page knowing, so the positions are reloaded this often in market hours. */
+const POSITION_REFRESH_MS = 5000;
+
+/** The positions held when a reload brought the same ones, so nothing that depends on them (the spot price feed) starts again. */
+export const reloadedPositions = (held: Position[], loaded: Position[]): Position[] =>
+  (JSON.stringify(held) === JSON.stringify(loaded) ? held : loaded);
+
 const PaperPositions: React.FC = () => {
   const [positions, setPositions] = useState<Position[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [exitError, setExitError] = useState<string | null>(null);
   const [tab, setTab] = useState<PaperTabId>(PaperTab.Positions);
 
-  const loadPositions = useCallback(async () => {
-    // Server already excludes positions exited before today (IST).
-    setPositions(await getPositions());
-    setLoading(false);
+  const load = useCallback(async (signal: AbortSignal) => {
+    try {
+      // Server already excludes positions exited before today (IST).
+      const next = await getPositions(TradingMode.Paper, signal);
+      if (signal.aborted) return;
+      setPositions((held) => reloadedPositions(held, next));
+      setLoadError(null);
+      setLoading(false);
+    } catch (err) {
+      if (!isAbortError(err)) setLoadError(tradeErrorMessage(err, 'Failed to load positions'));
+    }
   }, []);
 
-  useEffect(() => { loadPositions(); }, [loadPositions]);
+  const loadPositions = useMarketRefresh(load, POSITION_REFRESH_MS);
 
   // Loaded whichever tab shows, so a fill reloads the positions either way.
   const orderBook = usePaperOrders(loadPositions);
@@ -90,9 +108,12 @@ const PaperPositions: React.FC = () => {
     </section>
   );
 
+  const loadErrorMessage = loadError && <Message tone={MessageTone.Error} className="positions-exit-error">{loadError}</Message>;
+
   if (loading) {
     return (
       <>
+        {loadErrorMessage}
         <PositionsTotal pnl={0} loading />
         {positionsCard(
           <ShimmerGroup label="Loading paper positions">
@@ -106,6 +127,7 @@ const PaperPositions: React.FC = () => {
   if (positions.length === 0) {
     return positionsCard(
       <>
+        {loadErrorMessage}
         <h3 className="card__title">No Open Positions</h3>
         <p className="card__description">Click on any LTP cell in the Option Chain to add a position.</p>
       </>,
@@ -114,6 +136,7 @@ const PaperPositions: React.FC = () => {
 
   return (
     <>
+      {loadErrorMessage}
       {exitError && <Message tone={MessageTone.Error} className="positions-exit-error">{exitError}</Message>}
 
       <PositionsTotal pnl={totalPnL} />

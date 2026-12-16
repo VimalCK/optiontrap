@@ -40,8 +40,9 @@ beforeEach(() => {
 
 describe('positions API URLs', () => {
   it('getPositions asks for current positions only', async () => {
-    await getPositions();
-    expect(apiGet).toHaveBeenCalledWith('/api/positions?mode=Paper');
+    const { signal } = new AbortController();
+    await getPositions('Paper', signal);
+    expect(apiGet).toHaveBeenCalledWith('/api/positions?mode=Paper', { signal });
   });
 
   it('getClosedPositions sends only the filters given', async () => {
