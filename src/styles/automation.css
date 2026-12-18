@@ -538,12 +538,14 @@
   background: var(--loss);
 }
 
-/* Stage and sentence on one line (the time beneath the sentence); the sentence wraps beneath only when it doesn't fit. */
+/* Stage and sentence on one line (the time beneath the sentence). A long sentence wraps in its own column beside
+   the stage; it drops beneath the stage only on a screen too narrow for that column. */
 .automation-timeline__body {
+  flex: 1;
   min-width: 0;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: flex-start;
   gap: 4px 12px;
 }
 
@@ -562,6 +564,7 @@
 }
 
 .automation-timeline__detail {
+  flex: 1 1 16rem;
   min-width: 0;
   display: flex;
   flex-direction: column;
